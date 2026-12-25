@@ -1,0 +1,3032 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08172c">
+  <meta name="description" content="An interactive 3D Christmas winter wonderland. Happy Christmas, December 25, 2026.">
+  <title>Happy Christmas — Winter Wonderland 2026</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f7f5ef;
+      --muted: rgba(238, 243, 255, .72);
+      --glass: rgba(12, 25, 47, .52);
+      --line: rgba(230, 240, 255, .17);
+      --gold: #f3d69a;
+      --shadow: 0 22px 70px rgba(0, 0, 0, .32);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #071326;
+    }
+
+    body {
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system,
+        BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overscroll-behavior: none;
+    }
+
+    button { font: inherit; }
+
+    #scene-root,
+    #scene-root canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #scene-root {
+      z-index: 0;
+      background: radial-gradient(
+        ellipse at 50% 25%,
+        #1c3c65 0%,
+        #0b1c35 52%,
+        #071326 100%
+      );
+    }
+
+    #scene-root canvas {
+      touch-action: none;
+      outline: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(
+          ellipse at 50% 48%,
+          transparent 38%,
+          rgba(2, 8, 20, .14) 76%,
+          rgba(2, 8, 20, .42) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(4, 12, 27, .18),
+          transparent 23%,
+          transparent 72%,
+          rgba(4, 12, 27, .28)
+        );
+    }
+
+    .ui {
+      position: fixed;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .ui button,
+    .ui a {
+      pointer-events: auto;
+    }
+
+    .topbar {
+      top: max(22px, env(safe-area-inset-top));
+      left: max(26px, env(safe-area-inset-left));
+      right: max(26px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand,
+    .local-pill,
+    .glass-panel,
+    .camera-dock,
+    .hint-pill {
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      border-radius: 999px;
+      padding: 9px 15px 9px 10px;
+    }
+
+    .brand-mark {
+      width: 31px;
+      height: 31px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #17243b;
+      background: linear-gradient(145deg, #fff1c8, #dbb56f);
+      font-size: 17px;
+      box-shadow: 0 0 22px rgba(244, 210, 147, .3);
+    }
+
+    .brand-name {
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+      color: rgba(246, 243, 234, .92);
+    }
+
+    .brand-sub {
+      margin-top: 2px;
+      font-size: 9px;
+      letter-spacing: .12em;
+      color: rgba(226, 236, 255, .55);
+      text-transform: uppercase;
+    }
+
+    .local-pill {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 15px;
+      border-radius: 999px;
+      min-width: 220px;
+      justify-content: center;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #9fe8cb;
+      box-shadow: 0 0 12px #9fe8cb;
+      flex: 0 0 auto;
+    }
+
+    .local-date {
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .13em;
+      color: rgba(245, 239, 225, .82);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .local-clock {
+      padding-left: 13px;
+      border-left: 1px solid rgba(255,255,255,.16);
+      min-width: 76px;
+      text-align: right;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .06em;
+      color: #fff4d9;
+    }
+
+    .local-zone {
+      display: block;
+      margin-top: 2px;
+      color: rgba(228, 237, 255, .57);
+      font-size: 8px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .hero {
+      left: max(6.1vw, 34px);
+      bottom: max(8.5vh, 64px);
+      width: min(490px, 43vw);
+      max-width: calc(100vw - 48px);
+      animation: rise-in 1.1s cubic-bezier(.2,.75,.25,1) both;
+    }
+
+    .glass-panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 27px 29px 25px;
+      background: linear-gradient(
+        135deg,
+        rgba(13, 31, 57, .71),
+        rgba(10, 23, 43, .47)
+      );
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 1px;
+      background: linear-gradient(
+        180deg,
+        transparent,
+        rgba(255, 230, 181, .6),
+        transparent
+      );
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 23px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    h1 {
+      margin: 14px 0 8px;
+      max-width: 470px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(42px, 5.3vw, 69px);
+      line-height: .98;
+      letter-spacing: -.055em;
+      color: #fff8e9;
+      text-shadow: 0 2px 26px rgba(255, 219, 156, .16);
+    }
+
+    h1 span {
+      color: #f2d29a;
+      font-style: italic;
+    }
+
+    .hero-date {
+      margin: 12px 0 0;
+      color: rgba(231, 238, 250, .76);
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .hero-copy {
+      margin: 17px 0 22px;
+      max-width: 350px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 43px;
+      padding: 0 16px;
+      border: 1px solid rgba(255, 255, 255, .17);
+      border-radius: 999px;
+      color: #f6f4ee;
+      cursor: pointer;
+      background: rgba(255,255,255,.075);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      transition:
+        transform .22s ease,
+        border-color .22s ease,
+        background .22s ease,
+        box-shadow .22s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 228, 180, .55);
+      background: rgba(255,255,255,.12);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid #ffe8b4;
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      color: #17233a;
+      border-color: rgba(255, 236, 197, .9);
+      background: linear-gradient(135deg, #ffedc7, #d7b170);
+      box-shadow: 0 7px 24px rgba(226, 184, 111, .22);
+    }
+
+    .btn-primary:hover {
+      color: #101d33;
+      background: linear-gradient(135deg, #fff4d9, #e8c58a);
+      box-shadow: 0 9px 28px rgba(226, 184, 111, .3);
+    }
+
+    .btn .btn-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .camera-dock {
+      right: max(26px, env(safe-area-inset-right));
+      bottom: max(34px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px;
+      border-radius: 18px;
+      background: rgba(8, 20, 39, .62);
+    }
+
+    .dock-label {
+      padding: 3px 8px 5px;
+      color: rgba(223, 234, 255, .47);
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .camera-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 158px;
+      min-height: 37px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: rgba(239, 243, 251, .77);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      font-size: 10px;
+      letter-spacing: .04em;
+      transition: .2s ease;
+    }
+
+    .camera-btn:hover,
+    .camera-btn.active {
+      color: #fff0d1;
+      border-color: rgba(244, 213, 158, .18);
+      background: rgba(239, 204, 142, .1);
+    }
+
+    .camera-btn .symbol {
+      width: 17px;
+      text-align: center;
+      color: #e9c98e;
+      font-size: 14px;
+    }
+
+    .camera-btn .shortcut {
+      margin-left: auto;
+      color: rgba(226, 234, 248, .35);
+      font-size: 8px;
+    }
+
+    .bottom-tools {
+      left: max(26px, env(safe-area-inset-left));
+      bottom: max(26px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      min-height: 37px;
+      padding: 0 12px;
+      background: rgba(8,20,39,.45);
+      font-size: 9px;
+    }
+
+    .hint-pill {
+      position: absolute;
+      left: 50%;
+      bottom: 27px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      padding: 8px 13px;
+      color: rgba(239,244,255,.6);
+      font-size: 9px;
+      letter-spacing: .08em;
+      white-space: nowrap;
+      background: rgba(8,20,39,.36);
+      box-shadow: none;
+    }
+
+    .hint-pill b {
+      color: rgba(255, 232, 188, .88);
+      font-weight: 650;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 5;
+      left: 50%;
+      top: max(88px, calc(env(safe-area-inset-top) + 78px));
+      transform: translate(-50%, -12px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 12px 17px;
+      border: 1px solid rgba(244, 214, 162, .32);
+      border-radius: 999px;
+      color: #fff3d5;
+      background: rgba(13, 28, 50, .85);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 12px 35px rgba(0,0,0,.25);
+      font-size: 11px;
+      letter-spacing: .06em;
+      white-space: nowrap;
+      transition: opacity .28s ease, transform .28s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .loading {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      background: #08172c;
+      transition: opacity .65s ease, visibility .65s ease;
+    }
+
+    .loading.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-inner {
+      text-align: center;
+      color: rgba(245, 235, 212, .85);
+    }
+
+    .loading-star {
+      display: block;
+      margin: 0 auto 15px;
+      color: #f4d79e;
+      font-size: 28px;
+      animation: pulse-star 1.5s ease-in-out infinite;
+    }
+
+    .loading-text {
+      font-size: 9px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+
+    .error-card {
+      max-width: 440px;
+      margin: 24px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 18px;
+      background: rgba(12,25,47,.9);
+      color: #fff;
+      line-height: 1.6;
+    }
+
+    .error-card h2 {
+      font: 26px Georgia,serif;
+      margin: 0 0 9px;
+    }
+
+    .error-card p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse-star {
+      0%,100% { transform: scale(.86) rotate(0deg); opacity: .75; }
+      50% { transform: scale(1.12) rotate(18deg); opacity: 1; }
+    }
+
+    @media (max-width: 760px) {
+      .topbar {
+        top: max(13px, env(safe-area-inset-top));
+        left: 14px;
+        right: 14px;
+      }
+
+      .brand {
+        padding: 7px 10px 7px 7px;
+        gap: 8px;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        font-size: 15px;
+      }
+
+      .brand-name { font-size: 8px; }
+      .brand-sub { font-size: 7px; }
+
+      .local-pill {
+        min-width: 0;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+
+      .local-date {
+        font-size: 7px;
+        letter-spacing: .08em;
+      }
+
+      .local-clock {
+        min-width: 61px;
+        padding-left: 8px;
+        font-size: 10px;
+      }
+
+      .local-zone { font-size: 7px; }
+
+      .hero {
+        left: 14px;
+        bottom: max(91px, calc(env(safe-area-inset-bottom) + 82px));
+        width: min(450px, calc(100vw - 28px));
+      }
+
+      .glass-panel {
+        padding: 19px 19px 18px;
+        border-radius: 20px;
+      }
+
+      h1 {
+        margin-top: 10px;
+        font-size: clamp(38px, 10.8vw, 53px);
+      }
+
+      .hero-copy {
+        max-width: 290px;
+        margin: 11px 0 15px;
+        font-size: 11px;
+        line-height: 1.48;
+      }
+
+      .hero-date {
+        font-size: 9px;
+        margin-top: 8px;
+      }
+
+      .actions { gap: 7px; }
+
+      .btn {
+        min-height: 39px;
+        padding: 0 12px;
+        font-size: 8px;
+      }
+
+      .camera-dock {
+        right: 13px;
+        bottom: max(13px, env(safe-area-inset-bottom));
+        flex-direction: row;
+        gap: 3px;
+        padding: 6px;
+        border-radius: 14px;
+      }
+
+      .dock-label,
+      .camera-btn .shortcut {
+        display: none;
+      }
+
+      .camera-btn {
+        width: auto;
+        min-width: 41px;
+        min-height: 38px;
+        justify-content: center;
+        padding: 0 9px;
+      }
+
+      .camera-btn .symbol {
+        width: auto;
+        font-size: 15px;
+      }
+
+      .camera-btn .camera-name { display: none; }
+
+      .bottom-tools {
+        left: 13px;
+        bottom: max(13px, env(safe-area-inset-bottom));
+        gap: 5px;
+      }
+
+      .tool-btn {
+        min-height: 36px;
+        padding: 0 9px;
+        font-size: 8px;
+      }
+
+      .hint-pill { display: none; }
+    }
+
+    @media (max-width: 390px) {
+      .brand-sub { display: none; }
+
+      .brand-name {
+        max-width: 90px;
+        line-height: 1.15;
+      }
+
+      .local-date {
+        max-width: 88px;
+        white-space: normal;
+        line-height: 1.25;
+      }
+
+      .hero {
+        bottom: max(87px, calc(env(safe-area-inset-bottom) + 77px));
+      }
+
+      .hero-copy { max-width: 260px; }
+
+      .btn {
+        gap: 6px;
+        padding: 0 9px;
+      }
+    }
+
+    @media (max-height: 680px) and (min-width: 761px) {
+      .hero { bottom: 28px; }
+      .glass-panel { padding: 19px 23px; }
+      h1 { font-size: 48px; }
+      .hero-copy { margin: 10px 0 15px; }
+      .camera-dock { bottom: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="scene-root" aria-label="Interactive 3D Christmas winter wonderland"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="ui topbar">
+    <div class="brand" aria-label="Winter Wonderland, Christmas 2026">
+      <div class="brand-mark" aria-hidden="true">✦</div>
+      <div>
+        <div class="brand-name">Northstar Winter</div>
+        <div class="brand-sub">A little Christmas wonder</div>
+      </div>
+    </div>
+
+    <div class="local-pill" aria-label="Live date and local time in India Standard Time">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span class="local-date" id="local-date">FRIDAY · 25 DEC 2026</span>
+      <span class="local-clock">
+        <span id="local-clock">05:44:00 PM</span>
+        <span class="local-zone">INDIA · IST</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="ui hero">
+    <section class="glass-panel" aria-labelledby="greeting-title">
+      <div class="eyebrow">A season made of magic</div>
+      <h1 id="greeting-title">Happy <span>Christmas</span></h1>
+      <p class="hero-date">
+        December 25, 2026 <span aria-hidden="true">·</span> Let wonder find you
+      </p>
+      <p class="hero-copy">
+        May your day glow with kindness, laughter, and little moments that feel like magic.
+        The snow is falling, the tree is shining, and Santa is on his way.
+      </p>
+      <div class="actions">
+        <button class="btn btn-primary" id="wish-button" type="button">
+          <span class="btn-icon" aria-hidden="true">✧</span> Send a Wish
+        </button>
+        <button class="btn" id="music-button" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">♫</span> Play Festive Chimes
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="ui camera-dock" aria-label="Camera views">
+    <div class="dock-label">Explore the scene</div>
+    <button class="camera-btn active" data-camera="main" type="button" aria-pressed="true">
+      <span class="symbol" aria-hidden="true">⌂</span>
+      <span class="camera-name">Main Stage</span>
+      <span class="shortcut">01</span>
+    </button>
+    <button class="camera-btn" data-camera="sleigh" type="button" aria-pressed="false">
+      <span class="symbol" aria-hidden="true">✧</span>
+      <span class="camera-name">Flying Sleigh</span>
+      <span class="shortcut">02</span>
+    </button>
+    <button class="camera-btn" data-camera="tree" type="button" aria-pressed="false">
+      <span class="symbol" aria-hidden="true">♧</span>
+      <span class="camera-name">Tree Close-up</span>
+      <span class="shortcut">03</span>
+    </button>
+  </nav>
+
+  <div class="ui bottom-tools">
+    <button class="btn tool-btn" id="autorotate-button" type="button" aria-pressed="false">
+      <span aria-hidden="true">⟳</span> Auto orbit: off
+    </button>
+  </div>
+
+  <div class="ui hint-pill">
+    <b>Tip</b> · Drag to look around &nbsp;·&nbsp; Tap a Santa for a surprise
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    A little Christmas magic ✨
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-inner">
+      <span class="loading-star">✧</span>
+      <div class="loading-text">Preparing a little wonder</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    const root = document.getElementById('scene-root');
+    const loading = document.getElementById('loading');
+    const toastEl = document.getElementById('toast');
+
+    let renderer, scene, camera, controls, composer, bloomPass;
+    let clock, elapsed = 0;
+
+    let snowPoints, snowPositions, snowVelocities, snowSizes;
+    let starPoints, starMaterial;
+    let treeGroup, sleighGroup;
+
+    const santaActors = [];
+    const animatedLights = [];
+    const burstSystems = [];
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    const cameraGoal = {
+      position: new THREE.Vector3(0, 8.1, 20),
+      target: new THREE.Vector3(0, 2.2, 0)
+    };
+
+    let toastTimeout = 0;
+    let autoOrbit = false;
+
+    let audioContext = null;
+    let musicTimer = 0;
+    let musicActive = false;
+    let musicGain = null;
+
+    let lastPointer = null;
+
+    const COLORS = {
+      snow: 0xe9f2ff,
+      snowShade: 0xc9d9ef,
+      pine: 0x123e38,
+      pineLight: 0x1c5749,
+      red: 0xb92e3b,
+      redLight: 0xd7434c,
+      fur: 0xfff6e8,
+      gold: 0xf0c36e,
+      goldLight: 0xffe3a4,
+      night: 0x0b1b33
+    };
+
+    function standard(color, roughness = 0.7, metalness = 0, extra = {}) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+        ...extra
+      });
+    }
+
+    function emissive(color, intensity = 1.4, roughness = .35) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: intensity,
+        roughness,
+        metalness: .18
+      });
+    }
+
+    function addMesh(
+      parent,
+      geometry,
+      material,
+      position = [0,0,0],
+      scale = [1,1,1],
+      rotation = [0,0,0]
+    ) {
+      const item = new THREE.Mesh(geometry, material);
+      item.position.set(...position);
+      item.scale.set(...scale);
+      item.rotation.set(...rotation);
+      parent.add(item);
+      return item;
+    }
+
+    function addLight(parent, color, intensity, distance, position, decay = 2) {
+      const light = new THREE.PointLight(color, intensity, distance, decay);
+      light.position.set(...position);
+      parent.add(light);
+      return light;
+    }
+
+    function tube(parent, points, radius, material, tubularSegments = 48, radialSegments = 7) {
+      const curve = new THREE.CatmullRomCurve3(
+        points.map(p => new THREE.Vector3(...p))
+      );
+
+      const geometry = new THREE.TubeGeometry(
+        curve,
+        tubularSegments,
+        radius,
+        radialSegments,
+        false
+      );
+
+      return addMesh(parent, geometry, material);
+    }
+
+    function randomBetween(a, b) {
+      return a + Math.random() * (b - a);
+    }
+
+    /* -------------------------------------------------------
+       SKY, STARS AND MOON
+    ------------------------------------------------------- */
+
+    function createSky() {
+      const skyGeo = new THREE.SphereGeometry(115, 36, 26);
+
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          topColor: { value: new THREE.Color(0x071326) },
+          midColor: { value: new THREE.Color(0x183b61) },
+          lowColor: { value: new THREE.Color(0x526c91) }
+        },
+        vertexShader: `
+          varying float vY;
+
+          void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vY = normalize(worldPosition.xyz).y;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 midColor;
+          uniform vec3 lowColor;
+          varying float vY;
+
+          void main() {
+            float h = clamp(vY * .5 + .5, 0.0, 1.0);
+            vec3 c = mix(lowColor, midColor, smoothstep(0.0, .52, h));
+            c = mix(c, topColor, smoothstep(.42, 1.0, h));
+            gl_FragColor = vec4(c, 1.0);
+          }
+        `
+      });
+
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      const starCount = 950;
+      const positions = new Float32Array(starCount * 3);
+      const sizes = new Float32Array(starCount);
+
+      for (let i = 0; i < starCount; i++) {
+        positions[i * 3] = randomBetween(-75, 75);
+        positions[i * 3 + 1] = randomBetween(12, 68);
+        positions[i * 3 + 2] = randomBetween(-65, -30);
+        sizes[i] = randomBetween(.45, 1.65);
+      }
+
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute(
+        'position',
+        new THREE.BufferAttribute(positions, 3)
+      );
+      starGeo.setAttribute(
+        'size',
+        new THREE.BufferAttribute(sizes, 1)
+      );
+
+      starMaterial = new THREE.PointsMaterial({
+        color: 0xe3edff,
+        size: .11,
+        transparent: true,
+        opacity: .82,
+        sizeAttenuation: true,
+        depthWrite: false
+      });
+
+      starPoints = new THREE.Points(starGeo, starMaterial);
+      scene.add(starPoints);
+
+      const moon = new THREE.Group();
+      moon.position.set(-22, 17, -37);
+      scene.add(moon);
+
+      addMesh(
+        moon,
+        new THREE.SphereGeometry(2.05, 28, 24),
+        emissive(0xffe9bd, .95, .5)
+      );
+
+      addMesh(
+        moon,
+        new THREE.TorusGeometry(2.9, .018, 5, 90),
+        new THREE.MeshBasicMaterial({
+          color: 0xdbe9ff,
+          transparent: true,
+          opacity: .24
+        }),
+        [0,0,0],
+        [1,1,1],
+        [.8,.4,.2]
+      );
+
+      addLight(moon, 0xffe7b4, 2.2, 45, [0,0,0], 1.7);
+    }
+
+    /* -------------------------------------------------------
+       GPU-FRIENDLY SNOWFALL
+    ------------------------------------------------------- */
+
+    function createSnowfall() {
+      const count = window.innerWidth < 760 ? 1650 : 2650;
+
+      snowPositions = new Float32Array(count * 3);
+      snowVelocities = new Float32Array(count * 3);
+      snowSizes = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        snowPositions[i * 3] = randomBetween(-30, 30);
+        snowPositions[i * 3 + 1] = randomBetween(-1, 22);
+        snowPositions[i * 3 + 2] = randomBetween(-24, 14);
+
+        snowVelocities[i * 3] = randomBetween(-.28, .28);
+        snowVelocities[i * 3 + 1] = randomBetween(.65, 1.8);
+        snowVelocities[i * 3 + 2] = randomBetween(-.12, .12);
+
+        snowSizes[i] = randomBetween(.8, 3.1);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(snowPositions, 3)
+      );
+      geometry.setAttribute(
+        'aSize',
+        new THREE.BufferAttribute(snowSizes, 1)
+      );
+
+      const material = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uOpacity: { value: .74 }
+        },
+        vertexShader: `
+          attribute float aSize;
+          varying float vDepth;
+
+          void main() {
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vDepth = clamp((-mv.z - 5.0) / 38.0, .18, 1.0);
+            gl_PointSize = aSize * (74.0 / max(1.0, -mv.z));
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform float uOpacity;
+          varying float vDepth;
+
+          void main() {
+            float d = length(gl_PointCoord - .5);
+            float a = (1.0 - smoothstep(.12, .5, d)) * uOpacity * vDepth;
+            gl_FragColor = vec4(vec3(.83, .91, 1.0), a);
+          }
+        `
+      });
+
+      snowPoints = new THREE.Points(geometry, material);
+      snowPoints.frustumCulled = false;
+      scene.add(snowPoints);
+    }
+
+    /* -------------------------------------------------------
+       SNOWY TERRAIN AND ENVIRONMENT
+    ------------------------------------------------------- */
+
+    function createGround() {
+      const geo = new THREE.PlaneGeometry(150, 150, 100, 100);
+      const p = geo.attributes.position;
+
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i);
+        const z = p.getY(i);
+
+        const ridge =
+          Math.sin(x * .075 + .8) * .22 +
+          Math.cos(z * .09) * .2 +
+          Math.sin((x + z) * .045) * .18;
+
+        p.setZ(i, ridge);
+      }
+
+      geo.computeVertexNormals();
+
+      const ground = addMesh(
+        scene,
+        geo,
+        standard(0xdce9f8, .96),
+        [0, -.28, -2],
+        [1,1,1],
+        [-Math.PI / 2, 0, 0]
+      );
+
+      ground.receiveShadow = true;
+
+      const hillMat = standard(0xcbdcf0, .98);
+
+      const hillPositions = [
+        [-26,-.25,-16, 19,2.7,11],
+        [25,-.35,-20, 21,3.1,13],
+        [-34,-.5,5, 18,2.1,13],
+        [34,-.5,4, 18,2.4,12],
+        [0,-.8,-31, 36,3.6,13]
+      ];
+
+      for (const [x,y,z,sx,sy,sz] of hillPositions) {
+        const hill = addMesh(
+          scene,
+          new THREE.SphereGeometry(1, 26, 20),
+          hillMat,
+          [x,y,z],
+          [sx,sy,sz]
+        );
+        hill.receiveShadow = true;
+      }
+
+      const pathMat = standard(0x9aaec6, .9);
+      const pathEdgeMat = standard(0xe9f0fb, .88);
+
+      for (let i = 0; i < 15; i++) {
+        const z = 10.5 - i * .85;
+        const x = Math.sin(i * .42) * .48;
+
+        const stone = addMesh(
+          scene,
+          new THREE.CylinderGeometry(
+            randomBetween(.55,.78),
+            randomBetween(.62,.85),
+            .16,
+            7
+          ),
+          i % 3 === 0 ? pathEdgeMat : pathMat,
+          [x, -.08 + Math.sin(i * .7) * .025, z],
+          [1,1,.68],
+          [
+            randomBetween(-.08,.08),
+            randomBetween(0,Math.PI),
+            randomBetween(-.05,.05)
+          ]
+        );
+
+        stone.receiveShadow = true;
+      }
+    }
+
+    function createPine(parent, x, z, scale = 1, tint = 0x17483d) {
+      const group = new THREE.Group();
+
+      group.position.set(x, -.12, z);
+      group.scale.setScalar(scale);
+      parent.add(group);
+
+      const trunk = standard(0x5b3c2c, .92);
+
+      const greens = [
+        standard(tint, .84),
+        standard(0x205849, .82),
+        standard(0x286453, .8)
+      ];
+
+      addMesh(
+        group,
+        new THREE.CylinderGeometry(.16,.23,1.5,7),
+        trunk,
+        [0,.72,0]
+      );
+
+      const tiers = [
+        { r: 1.3, h: 2.35, y: 1.55 },
+        { r: 1.02, h: 2.05, y: 2.65 },
+        { r: .73, h: 1.75, y: 3.6 }
+      ];
+
+      tiers.forEach((tier, i) => {
+        addMesh(
+          group,
+          new THREE.ConeGeometry(tier.r, tier.h, 8, 1),
+          greens[i],
+          [0,tier.y,0],
+          [1,1,1],
+          [0,randomBetween(0,.5),0]
+        );
+
+        const snow = addMesh(
+          group,
+          new THREE.ConeGeometry(
+            tier.r * .78,
+            tier.h * .69,
+            8,
+            1
+          ),
+          standard(0xdce9f7, .94),
+          [0,tier.y + .24,0],
+          [1,1,1],
+          [0,randomBetween(0,.5),0]
+        );
+
+        snow.position.y = tier.y + .39;
+      });
+
+      return group;
+    }
+
+    function createCabin(x, z, scale = 1) {
+      const group = new THREE.Group();
+
+      group.position.set(x, -.25, z);
+      group.scale.setScalar(scale);
+      scene.add(group);
+
+      const wood = standard(0x604333, .86);
+      const woodDark = standard(0x3c2d2b, .9);
+      const roofMat = standard(0x29394b, .8);
+
+      const warmGlass = new THREE.MeshStandardMaterial({
+        color: 0xffd28c,
+        emissive: 0xff9e43,
+        emissiveIntensity: 2.2,
+        roughness: .3
+      });
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(3.9,2.75,2.8),
+        wood,
+        [0,1.45,0]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(2.42,.22,3.12),
+        roofMat,
+        [-.83,3.05,0],
+        [1,1,1],
+        [0,0,-.62]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(2.42,.22,3.12),
+        roofMat,
+        [.83,3.05,0],
+        [1,1,1],
+        [0,0,.62]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.55,1.8,.42),
+        woodDark,
+        [1.18,3.75,-.65]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(1.15,2.05,.16),
+        woodDark,
+        [0,1.08,1.43]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.62,.78,.1),
+        warmGlass,
+        [-1.12,1.8,1.44]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.62,.78,.1),
+        warmGlass,
+        [1.12,1.8,1.44]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.05,.95,.12),
+        woodDark,
+        [-1.12,1.8,1.51]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.05,.95,.12),
+        woodDark,
+        [1.12,1.8,1.51]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.72,.06,.13),
+        woodDark,
+        [-1.12,1.8,1.51]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.72,.06,.13),
+        woodDark,
+        [1.12,1.8,1.51]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(4.2,.16,3.1),
+        standard(0xe9f1fc,.95),
+        [0,2.95,0]
+      );
+
+      const lamp = addLight(
+        group,
+        0xffbd68,
+        6.5,
+        15,
+        [0,1.9,2.0],
+        2
+      );
+
+      animatedLights.push({
+        light: lamp,
+        base: 6.5,
+        phase: randomBetween(0,6)
+      });
+
+      return group;
+    }
+
+    /* -------------------------------------------------------
+       TREE DECORATIONS AND PRESENTS
+    ------------------------------------------------------- */
+
+    function createOrnaments(parent) {
+      const palette = [
+        0xd5424d,
+        0xf1c36e,
+        0x9fc8df,
+        0xeee8d9,
+        0x7ec4a7
+      ];
+
+      const ornamentMats = palette.map(c =>
+        new THREE.MeshStandardMaterial({
+          color: c,
+          metalness: .55,
+          roughness: .23,
+          emissive: c,
+          emissiveIntensity: .22
+        })
+      );
+
+      for (let i = 0; i < 48; i++) {
+        const y = randomBetween(.75,6.55);
+        const radius = 1.92 * (1 - y / 8.05) + .12;
+        const angle = randomBetween(0, Math.PI * 2);
+        const size = randomBetween(.075,.145);
+
+        const ball = addMesh(
+          parent,
+          new THREE.SphereGeometry(size, 12, 10),
+          ornamentMats[i % ornamentMats.length],
+          [
+            Math.cos(angle) * radius,
+            y,
+            Math.sin(angle) * radius
+          ]
+        );
+
+        if (i % 6 === 0) {
+          const glow = addLight(
+            parent,
+            palette[i % palette.length],
+            .42,
+            2.3,
+            ball.position.toArray(),
+            2
+          );
+
+          animatedLights.push({
+            light: glow,
+            base: .42,
+            phase: randomBetween(0,6)
+          });
+        }
+      }
+
+      const garlandPoints = [];
+      const turns = 4.4;
+
+      for (let i = 0; i <= 180; i++) {
+        const t = i / 180;
+        const y = .48 + t * 6.55;
+        const radius = 2.02 * (1 - y / 8.2) + .08;
+        const a = t * Math.PI * 2 * turns;
+
+        garlandPoints.push([
+          Math.cos(a) * radius,
+          y,
+          Math.sin(a) * radius
+        ]);
+      }
+
+      tube(
+        parent,
+        garlandPoints,
+        .035,
+        new THREE.MeshStandardMaterial({
+          color: 0xd5a24b,
+          metalness: .82,
+          roughness: .25,
+          emissive: 0x8e5b1e,
+          emissiveIntensity: .48
+        }),
+        220,
+        7
+      );
+
+      for (let i = 0; i < 95; i++) {
+        const t = i / 95;
+        const y = .6 + t * 6.45;
+        const radius = 2.00 * (1 - y / 8.2) + .105;
+        const a = t * Math.PI * 2 * turns;
+
+        const p = new THREE.Vector3(
+          Math.cos(a) * radius,
+          y,
+          Math.sin(a) * radius
+        );
+
+        const bulbColor =
+          i % 4 === 0 ? 0xffc86e :
+          i % 4 === 1 ? 0xff6374 :
+          i % 4 === 2 ? 0x8fd5ff :
+          0xc3f3d2;
+
+        addMesh(
+          parent,
+          new THREE.SphereGeometry(.045, 8, 8),
+          emissive(bulbColor, 2.3, .22),
+          p.toArray()
+        );
+      }
+    }
+
+    function createGift(parent, x, z, color, size = 1) {
+      const group = new THREE.Group();
+
+      group.position.set(x, .04, z);
+      group.rotation.y = randomBetween(-.45,.45);
+      group.scale.setScalar(size);
+      parent.add(group);
+
+      const boxMat = standard(color, .36, .28);
+      const ribbonMat = standard(0xf2d28f, .35, .5);
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.82,.68,.72),
+        boxMat,
+        [0,.35,0]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.14,.71,.745),
+        ribbonMat,
+        [0,.35,0]
+      );
+
+      addMesh(
+        group,
+        new THREE.BoxGeometry(.84,.13,.74),
+        ribbonMat,
+        [0,.71,0]
+      );
+
+      const bow = new THREE.TorusGeometry(.16,.045,7,14);
+
+      addMesh(
+        group,
+        bow,
+        ribbonMat,
+        [-.12,.81,0],
+        [1,1,1],
+        [0,.1,.6]
+      );
+
+      addMesh(
+        group,
+        bow,
+        ribbonMat,
+        [.12,.81,0],
+        [1,1,1],
+        [0,-.1,-.6]
+      );
+
+      return group;
+    }
+
+    function createTree() {
+      treeGroup = new THREE.Group();
+      treeGroup.position.set(0,0,-1.7);
+      scene.add(treeGroup);
+
+      addMesh(
+        treeGroup,
+        new THREE.CylinderGeometry(.22,.34,1.05,9),
+        standard(0x60402c,.95),
+        [0,.48,0]
+      );
+
+      const tiers = [
+        { r:2.08, h:3.3, y:1.55, c:0x103f36 },
+        { r:1.63, h:2.95, y:2.85, c:0x155044 },
+        { r:1.22, h:2.55, y:4.05, c:0x1b5b4a },
+        { r:.8, h:2.1, y:5.14, c:0x206651 }
+      ];
+
+      tiers.forEach((t, i) => {
+        addMesh(
+          treeGroup,
+          new THREE.ConeGeometry(t.r,t.h,10,2),
+          standard(t.c,.84),
+          [0,t.y,0],
+          [1,1,1],
+          [0,i*.26,0]
+        );
+
+        const snow = addMesh(
+          treeGroup,
+          new THREE.ConeGeometry(t.r*.78,t.h*.68,10,1),
+          standard(0xdce8f4,.95),
+          [0,t.y+.35,0],
+          [1,1,1],
+          [0,i*.26+.1,0]
+        );
+
+        snow.position.y = t.y + .54;
+      });
+
+      createOrnaments(treeGroup);
+
+      const starShape = new THREE.Shape();
+
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + i * Math.PI / 5;
+        const r = i % 2 === 0 ? .74 : .32;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+
+        if (i === 0) starShape.moveTo(x,y);
+        else starShape.lineTo(x,y);
+      }
+
+      starShape.closePath();
+
+      const starGeo = new THREE.ExtrudeGeometry(starShape, {
+        depth: .17,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: .055,
+        bevelThickness: .055
+      });
+
+      const treeStar = addMesh(
+        treeGroup,
+        starGeo,
+        new THREE.MeshStandardMaterial({
+          color: 0xffe4a5,
+          emissive: 0xffbb4b,
+          emissiveIntensity: 2.4,
+          metalness: .48,
+          roughness: .2
+        }),
+        [0,7.05,0]
+      );
+
+      treeStar.rotation.y = .22;
+      treeStar.castShadow = true;
+
+      const starGlow = addLight(
+        treeGroup,
+        0xffca70,
+        14,
+        24,
+        [0,7.1,0],
+        1.5
+      );
+
+      animatedLights.push({
+        light: starGlow,
+        base: 14,
+        phase: .5
+      });
+
+      createGift(treeGroup, -1.3, .28, 0x9a2738, .94);
+      createGift(treeGroup, 1.2, .35, 0x1a6556, .83);
+      createGift(treeGroup, -.36, .78, 0xc08b43, .68);
+      createGift(treeGroup, .58, -1.0, 0xb43f4c, .72);
+
+      addLight(
+        treeGroup,
+        0xffd58e,
+        4.4,
+        13,
+        [0,3.2,1.1],
+        2
+      );
+    }
+
+    /* -------------------------------------------------------
+       PROCEDURAL SANTA CLAUS MODELS
+    ------------------------------------------------------- */
+
+    function makeSanta(name, position, scale = 1, giftColor = null, wave = true) {
+      const actor = new THREE.Group();
+
+      actor.position.set(...position);
+      actor.scale.setScalar(scale);
+      scene.add(actor);
+
+      const red = standard(COLORS.red, .72, .02);
+      const redBright = standard(COLORS.redLight, .68, .02);
+      const fur = standard(COLORS.fur, .86);
+      const skin = standard(0xf1b995, .74);
+      const black = standard(0x171c25, .46, .16);
+      const gold = standard(COLORS.gold, .28, .62);
+      const white = standard(0xfffbf2, .9);
+
+      const body = addMesh(
+        actor,
+        new THREE.SphereGeometry(1,18,14),
+        red,
+        [0,1.37,0],
+        [.62,.8,.47]
+      );
+
+      body.castShadow = true;
+
+      addMesh(
+        actor,
+        new THREE.SphereGeometry(1,14,12),
+        redBright,
+        [0,.73,0],
+        [.4,.34,.38]
+      );
+
+      addMesh(
+        actor,
+        new THREE.TorusGeometry(.52,.105,8,24),
+        black,
+        [0,.95,0],
+        [1,1,.86],
+        [Math.PI/2,0,0]
+      );
+
+      addMesh(
+        actor,
+        new THREE.BoxGeometry(.31,.29,.09),
+        gold,
+        [0,.96,.445]
+      );
+
+      addMesh(
+        actor,
+        new THREE.BoxGeometry(.12,.12,.1),
+        standard(0x76501d,.35,.7),
+        [0,.96,.5]
+      );
+
+      for (const side of [-1,1]) {
+        addMesh(
+          actor,
+          new THREE.SphereGeometry(.25,12,10),
+          red,
+          [side*.27,.33,.02],
+          [.95,.78,1.18]
+        );
+
+        addMesh(
+          actor,
+          new THREE.SphereGeometry(.32,12,9),
+          black,
+          [side*.27,.18,.16],
+          [1,.55,1.25]
+        );
+      }
+
+      addMesh(
+        actor,
+        new THREE.SphereGeometry(.28,14,11),
+        fur,
+        [0,1.93,.04],
+        [.85,.31,.72]
+      );
+
+      addMesh(
+        actor,
+        new THREE.SphereGeometry(.42,16,14),
+        skin,
+        [0,2.31,.03],
+        [1,.98,.78]
+      );
+
+      addMesh(
+        actor,
+        new THREE.SphereGeometry(.08,12,10),
+        skin,
+        [0,2.19,.39],
+        [1,1,.85]
+      );
+
+      for (const side of [-1,1]) {
+        addMesh(
+          actor,
+          new THREE.SphereGeometry(.067,10,8),
+          black,
+          [side*.16,2.4,.37],
+          [1,1,.6]
+        );
+
+        addMesh(
+          actor,
+          new THREE.SphereGeometry(.105,10,8),
+          standard(0xe98983,.82),
+          [side*.28,2.23,.31],
+          [1,.65,.45]
+        );
+
+        addMesh(
+          actor,
+          new THREE.SphereGeometry(.14,12,9),
+          white,
+          [side*.16,2.12,.44],
+          [1,.55,.6]
+        );
+      }
+
+      addMesh(
+        actor,
+        new THREE.SphereGeometry(.105,12,10),
+        skin,
+        [0,2.27,.48],
+        [1,.9,.78]
+      );
+
+      addMesh(
+        actor,
+        new THREE.ConeGeometry(.39,.88,9,1),
+        fur,
+        [0,1.76,.12],
+        [1,1,1],
+        [0,0,Math.PI]
+      );
+
+      for (const side of [-1,1]) {
+        addMesh(
+          actor,
+          new THREE.SphereGeometry(.19,12,10),
+          fur,
+          [side*.17,2.06,.48],
+          [1,.72,.7],
+          [0,0,side*.18]
+        );
+      }
+
+      addMesh(
+        actor,
+        new THREE.TorusGeometry(.42,.12,9,24),
+        fur,
+        [0,2.68,.02],
+        [1,1,.8],
+        [Math.PI/2,0,0]
+      );
+
+      addMesh(
+        actor,
+        new THREE.ConeGeometry(.39,.94,9,1),
+        redBright,
+        [0,3.05,.01],
+        [1,1,1],
+        [0,0,-.17]
+      );
+
+      addMesh(
+        actor,
+        new THREE.SphereGeometry(.18,12,10),
+        fur,
+        [.13,3.49,.0],
+        [1,1,1]
+      );
+
+      const makeArm = (side) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side*.5,1.83,0);
+        actor.add(pivot);
+
+        addMesh(
+          pivot,
+          new THREE.SphereGeometry(.24,14,10),
+          red,
+          [side*.08,-.3,0],
+          [.9,1.55,1]
+        );
+
+        addMesh(
+          pivot,
+          new THREE.SphereGeometry(.25,12,10),
+          fur,
+          [side*.12,-.67,.015],
+          [1,.48,1]
+        );
+
+        addMesh(
+          pivot,
+          new THREE.SphereGeometry(.18,12,10),
+          skin,
+          [side*.14,-.85,.04],
+          [1,.95,1]
+        );
+
+        return pivot;
+      };
+
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+
+      if (giftColor !== null) {
+        const present = createGift(actor, -.88,.15,giftColor,.43);
+        present.position.set(-.89,1.0,.48);
+        present.rotation.x = -.2;
+      }
+
+      if (!wave) {
+        rightArm.rotation.z = -.35;
+        leftArm.rotation.z = .45;
+      }
+
+      actor.traverse(child => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData.santaRoot = actor;
+        }
+      });
+
+      actor.userData = {
+        name,
+        leftArm,
+        rightArm,
+        wave,
+        baseY: position[1],
+        phase: randomBetween(0,Math.PI*2),
+        jump: 0,
+        jumpVelocity: 0,
+        spinVelocity: 0,
+        hitFlash: 0
+      };
+
+      santaActors.push(actor);
+      return actor;
+    }
+
+    /* -------------------------------------------------------
+       REINDEER AND FLYING SLEIGH
+    ------------------------------------------------------- */
+
+    function createReindeer(parent, x, z, index) {
+      const deer = new THREE.Group();
+
+      deer.position.set(x,0,z);
+      parent.add(deer);
+
+      const brown = standard(
+        index === 0 ? 0x986344 : 0x775039,
+        .78
+      );
+
+      const darkBrown = standard(0x4b3328,.8);
+      const cream = standard(0xe8d7bd,.9);
+      const hoofMat = standard(0x2c2525,.65);
+
+      addMesh(
+        deer,
+        new THREE.SphereGeometry(.48,14,11),
+        brown,
+        [0,1.28,0],
+        [1.65,.72,.72]
+      );
+
+      addMesh(
+        deer,
+        new THREE.SphereGeometry(.24,12,10),
+        cream,
+        [-.12,1.17,.52],
+        [1.1,.5,.3]
+      );
+
+      addMesh(
+        deer,
+        new THREE.SphereGeometry(.2,12,10),
+        brown,
+        [.43,1.65,0],
+        [.75,1.35,.72],
+        [0,0,-.3]
+      );
+
+      addMesh(
+        deer,
+        new THREE.SphereGeometry(.27,14,12),
+        brown,
+        [.63,2.0,0],
+        [1,.88,.8]
+      );
+
+      addMesh(
+        deer,
+        new THREE.SphereGeometry(.09,10,8),
+        cream,
+        [.8,1.84,.22],
+        [1,.55,.45]
+      );
+
+      addMesh(
+        deer,
+        new THREE.SphereGeometry(.045,8,8),
+        standard(0x1a1a20,.5),
+        [.82,2.08,.28]
+      );
+
+      addMesh(
+        deer,
+        new THREE.ConeGeometry(.095,.28,8),
+        darkBrown,
+        [.52,2.19,.03],
+        [1,1,1],
+        [0,0,.5]
+      );
+
+      if (index === 0) {
+        addMesh(
+          deer,
+          new THREE.SphereGeometry(.12,12,10),
+          emissive(0xff4454,2.2),
+          [.93,1.93,.02]
+        );
+      }
+
+      const antlerMat = standard(0xc7ab7b,.75);
+
+      for (const side of [-1,1]) {
+        tube(
+          deer,
+          [
+            [side*.03,2.18,-.05],
+            [side*.1,2.54,-.08],
+            [side*.02,2.79,-.08],
+            [side*-.12,2.92,-.08],
+            [side*-.22,2.9,-.08]
+          ],
+          .045,
+          antlerMat,
+          18,
+          6
+        );
+
+        tube(
+          deer,
+          [
+            [side*.1,2.56,-.07],
+            [side*.28,2.69,-.06],
+            [side*.34,2.88,-.06]
+          ],
+          .035,
+          antlerMat,
+          12,
+          6
+        );
+      }
+
+      const legs = [];
+
+      for (const lx of [-.42,.38]) {
+        for (const lz of [-.24,.24]) {
+          const leg = new THREE.Group();
+          leg.position.set(lx,1.13,lz);
+          deer.add(leg);
+
+          addMesh(
+            leg,
+            new THREE.CylinderGeometry(.065,.075,.78,7),
+            brown,
+            [0,-.37,0]
+          );
+
+          addMesh(
+            leg,
+            new THREE.SphereGeometry(.105,9,8),
+            hoofMat,
+            [0,-.78,.015],
+            [1,.52,1.2]
+          );
+
+          legs.push(leg);
+        }
+      }
+
+      deer.userData.legs = legs;
+      return deer;
+    }
+
+    function createFlyingSleigh() {
+      sleighGroup = new THREE.Group();
+      sleighGroup.position.set(-4,8.55,-9);
+      scene.add(sleighGroup);
+
+      const gold = new THREE.MeshStandardMaterial({
+        color: 0xdca94e,
+        metalness: .78,
+        roughness: .23,
+        emissive: 0x6b3f0e,
+        emissiveIntensity: .25
+      });
+
+      const brightGold = standard(0xffd77e,.25,.8);
+      const red = standard(0x9d2739,.38,.3);
+
+      const sleigh = new THREE.Group();
+      sleighGroup.add(sleigh);
+
+      addMesh(
+        sleigh,
+        new THREE.BoxGeometry(2.25,.38,1.1),
+        red,
+        [-1.25,.4,0]
+      );
+
+      addMesh(
+        sleigh,
+        new THREE.BoxGeometry(2.0,.16,1.15),
+        gold,
+        [-1.22,.64,0]
+      );
+
+      addMesh(
+        sleigh,
+        new THREE.BoxGeometry(1.65,.62,.13),
+        red,
+        [-.38,.88,-.48]
+      );
+
+      addMesh(
+        sleigh,
+        new THREE.BoxGeometry(1.65,.62,.13),
+        red,
+        [-.38,.88,.48]
+      );
+
+      addMesh(
+        sleigh,
+        new THREE.BoxGeometry(.16,.8,1.0),
+        gold,
+        [-.2,.85,0]
+      );
+
+      tube(
+        sleigh,
+        [
+          [-.3,.25,-.64],
+          [-.45,.05,-.72],
+          [-1.2,-.04,-.68],
+          [-2.0,.02,-.54],
+          [-2.35,.26,-.43]
+        ],
+        .075,
+        brightGold,
+        36,
+        8
+      );
+
+      tube(
+        sleigh,
+        [
+          [-.3,.25,.64],
+          [-.45,.05,.72],
+          [-1.2,-.04,.68],
+          [-2.0,.02,.54],
+          [-2.35,.26,.43]
+        ],
+        .075,
+        brightGold,
+        36,
+        8
+      );
+
+      addMesh(
+        sleigh,
+        new THREE.SphereGeometry(.12,10,8),
+        emissive(0xffd58e,2.2),
+        [-1.18,1.17,0]
+      );
+
+      const flightSanta = makeSanta(
+        'Sky Santa',
+        [0,0,0],
+        .65,
+        0x2e6580,
+        true
+      );
+
+      // Re-parent the flying Santa into the sleigh.
+      scene.remove(flightSanta);
+      sleigh.add(flightSanta);
+
+      flightSanta.position.set(-.92,.73,0);
+      flightSanta.rotation.y = -.12;
+      flightSanta.userData.baseY = .73;
+      flightSanta.userData.wave = true;
+
+      const deer = [
+        createReindeer(sleighGroup, 1.1, -.25, 0),
+        createReindeer(sleighGroup, 2.8, .18, 1),
+        createReindeer(sleighGroup, 4.5, -.18, 2)
+      ];
+
+      tube(
+        sleighGroup,
+        [
+          [-.2,1.3,-.1],
+          [.45,1.45,-.08],
+          [1.5,1.48,-.1],
+          [2.6,1.42,.1]
+        ],
+        .025,
+        brightGold,
+        40,
+        6
+      );
+
+      tube(
+        sleighGroup,
+        [
+          [-.2,1.3,.1],
+          [.45,1.45,.08],
+          [1.5,1.48,.1],
+          [2.6,1.42,-.1]
+        ],
+        .025,
+        brightGold,
+        40,
+        6
+      );
+
+      sleighGroup.userData.deer = deer;
+      sleighGroup.userData.sleigh = sleigh;
+      sleighGroup.userData.flightSanta = flightSanta;
+    }
+
+    /* -------------------------------------------------------
+       MAGIC PARTICLE BURSTS
+    ------------------------------------------------------- */
+
+    function spawnBurst(
+      position,
+      count = 180,
+      palette = [0xffd37a,0xfff0c2,0xa9dfff,0xff8791]
+    ) {
+      const positions = new Float32Array(count * 3);
+      const velocities = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+
+      const colorObjects = palette.map(c => new THREE.Color(c));
+
+      for (let i = 0; i < count; i++) {
+        positions[i*3] = position.x;
+        positions[i*3+1] = position.y;
+        positions[i*3+2] = position.z;
+
+        const theta = randomBetween(0, Math.PI*2);
+        const phi = Math.acos(randomBetween(-1,1));
+        const speed = randomBetween(1.7,5.5);
+
+        velocities[i*3] =
+          Math.sin(phi) * Math.cos(theta) * speed;
+
+        velocities[i*3+1] =
+          Math.cos(phi) * speed + randomBetween(.3,2.1);
+
+        velocities[i*3+2] =
+          Math.sin(phi) * Math.sin(theta) * speed;
+
+        const color = colorObjects[i % colorObjects.length];
+
+        colors[i*3] = color.r;
+        colors[i*3+1] = color.g;
+        colors[i*3+2] = color.b;
+      }
+
+      const geometry = new THREE.BufferGeometry();
+
+      geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(positions,3)
+      );
+
+      geometry.setAttribute(
+        'color',
+        new THREE.BufferAttribute(colors,3)
+      );
+
+      const material = new THREE.PointsMaterial({
+        size: .105,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true
+      });
+
+      const points = new THREE.Points(geometry, material);
+      points.frustumCulled = false;
+      scene.add(points);
+
+      burstSystems.push({
+        points,
+        positions,
+        velocities,
+        age: 0,
+        life: 1.65,
+        material
+      });
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+
+      window.clearTimeout(toastTimeout);
+
+      toastTimeout = window.setTimeout(
+        () => toastEl.classList.remove('show'),
+        2500
+      );
+    }
+
+    /* -------------------------------------------------------
+       BUILD THE COMPLETE WINTER WONDERLAND
+    ------------------------------------------------------- */
+
+    function createWorld() {
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x152d4b, .0145);
+
+      createSky();
+      createGround();
+
+      const hemi = new THREE.HemisphereLight(
+        0xbfd8ff,
+        0x31404e,
+        1.35
+      );
+
+      scene.add(hemi);
+
+      const moonLight = new THREE.DirectionalLight(0xb9d5ff, 2.0);
+
+      moonLight.position.set(-12,20,9);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.set(2048,2048);
+      moonLight.shadow.camera.left = -30;
+      moonLight.shadow.camera.right = 30;
+      moonLight.shadow.camera.top = 28;
+      moonLight.shadow.camera.bottom = -28;
+      moonLight.shadow.bias = -.00022;
+      moonLight.shadow.normalBias = .025;
+
+      scene.add(moonLight);
+
+      createTree();
+
+      createCabin(-12,-13,1.05);
+      createCabin(12,-16,.82);
+      createCabin(20,-4,.62);
+
+      for (let i = 0; i < 17; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const x = side * randomBetween(7.5,32);
+        const z = randomBetween(-27,11);
+        const scale = randomBetween(.65,1.35);
+
+        createPine(
+          scene,
+          x,
+          z,
+          scale,
+          i % 3 === 0 ? 0x123e37 : 0x1b5144
+        );
+      }
+
+      for (let i = 0; i < 8; i++) {
+        createPine(
+          scene,
+          randomBetween(-29,29),
+          randomBetween(-28,-20),
+          randomBetween(.7,1.2),
+          0x153f3a
+        );
+      }
+
+      makeSanta('Santa Claus', [-3.35,0,2.6], .96, null, true);
+      makeSanta('Gift Santa', [3.75,0,2.25], .82, 0x2c6b66, false);
+      makeSanta('Little Santa', [5.8,0,-1.4], .62, 0x9b3150, true);
+
+      createFlyingSleigh();
+      createSnowfall();
+    }
+
+    /* -------------------------------------------------------
+       THREE.JS RENDERER AND POST-PROCESSING
+    ------------------------------------------------------- */
+
+    function initRenderer() {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance'
+      });
+
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, 2)
+      );
+
+      renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+      );
+
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.16;
+
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      renderer.domElement.setAttribute(
+        'aria-label',
+        '3D winter scene. Drag to orbit, scroll or pinch to zoom, and click Santa for a surprise.'
+      );
+
+      root.appendChild(renderer.domElement);
+
+      camera = new THREE.PerspectiveCamera(
+        42,
+        window.innerWidth / window.innerHeight,
+        .1,
+        220
+      );
+
+      camera.position.copy(cameraGoal.position);
+      camera.lookAt(cameraGoal.target);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+
+      controls.target.copy(cameraGoal.target);
+      controls.enableDamping = true;
+      controls.dampingFactor = .055;
+      controls.enablePan = false;
+      controls.minDistance = 9;
+      controls.maxDistance = 38;
+      controls.minPolarAngle = .18;
+      controls.maxPolarAngle = Math.PI * .485;
+      controls.autoRotate = false;
+      controls.autoRotateSpeed = .42;
+
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene,camera));
+
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth,window.innerHeight),
+        .78,
+        .72,
+        .13
+      );
+
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    }
+
+    /* -------------------------------------------------------
+       CAMERA PRESETS
+    ------------------------------------------------------- */
+
+    function flyToPreset(preset) {
+      let pos, target;
+
+      if (preset === 'sleigh') {
+        const sx = sleighGroup ? sleighGroup.position.x : 0;
+
+        pos = new THREE.Vector3(
+          sx - 1.5,
+          11.1,
+          13.5
+        );
+
+        target = new THREE.Vector3(
+          sx + 1.5,
+          8.3,
+          -8.5
+        );
+      } else if (preset === 'tree') {
+        pos = new THREE.Vector3(-8.5,7.1,8.8);
+        target = new THREE.Vector3(0,3.45,-1.5);
+      } else {
+        pos = new THREE.Vector3(0,8.1,20);
+        target = new THREE.Vector3(0,2.2,0);
+      }
+
+      cameraGoal.position.copy(pos);
+      cameraGoal.target.copy(target);
+
+      document.querySelectorAll('[data-camera]').forEach(button => {
+        const active = button.dataset.camera === preset;
+
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-pressed',String(active));
+      });
+    }
+
+    /* -------------------------------------------------------
+       FRAME UPDATES
+    ------------------------------------------------------- */
+
+    function updateSnow(dt, time) {
+      const wind =
+        Math.sin(time * .22) * .34 +
+        Math.sin(time * .61) * .12;
+
+      for (let i = 0; i < snowPositions.length / 3; i++) {
+        const j = i * 3;
+
+        snowPositions[j] +=
+          (snowVelocities[j] + wind) * dt;
+
+        snowPositions[j+1] -=
+          snowVelocities[j+1] * dt;
+
+        snowPositions[j+2] +=
+          (
+            snowVelocities[j+2] +
+            Math.cos(time*.31 + i*.07)*.07
+          ) * dt;
+
+        if (snowPositions[j+1] < -.75) {
+          snowPositions[j+1] = randomBetween(15,23);
+          snowPositions[j] = randomBetween(-29,29);
+          snowPositions[j+2] = randomBetween(-24,14);
+        }
+
+        if (snowPositions[j] < -32) {
+          snowPositions[j] = 32;
+        }
+
+        if (snowPositions[j] > 32) {
+          snowPositions[j] = -32;
+        }
+      }
+
+      snowPoints.geometry.attributes.position.needsUpdate = true;
+
+      snowPoints.material.uniforms.uOpacity.value =
+        .67 + Math.sin(time*1.3)*.045;
+    }
+
+    function updateActors(dt, time) {
+      for (const actor of santaActors) {
+        const data = actor.userData;
+
+        data.phase += dt * (data.wave ? 2.5 : 1.8);
+
+        const bob =
+          Math.sin(data.phase * 1.5) *
+          (data.wave ? .055 : .035);
+
+        if (data.jumpVelocity !== 0 || data.jump > 0) {
+          data.jumpVelocity -= 9.2 * dt;
+          data.jump += data.jumpVelocity * dt;
+
+          if (data.jump <= 0) {
+            data.jump = 0;
+            data.jumpVelocity = 0;
+          }
+        }
+
+        actor.position.y = data.baseY + bob + data.jump;
+
+        if (Math.abs(data.spinVelocity) > .02) {
+          actor.rotation.y += data.spinVelocity * dt;
+          data.spinVelocity *= Math.pow(.045,dt);
+        } else if (Math.abs(data.spinVelocity) > 0) {
+          data.spinVelocity = 0;
+        }
+
+        const wave = Math.sin(data.phase * 2.0);
+
+        data.rightArm.rotation.z = data.wave
+          ? 1.72 + wave * .29
+          : -.28 + Math.sin(data.phase)*.08;
+
+        data.leftArm.rotation.z = data.wave
+          ? .25 + Math.sin(data.phase*1.3)*.16
+          : .55 + Math.sin(data.phase)*.08;
+      }
+
+      if (sleighGroup) {
+        sleighGroup.position.x = Math.sin(time*.13) * 13.5;
+        sleighGroup.position.y = 8.3 + Math.sin(time*.52)*.48;
+        sleighGroup.position.z = -9 + Math.cos(time*.19)*1.1;
+
+        sleighGroup.rotation.z = Math.sin(time*.34)*.045;
+        sleighGroup.rotation.y = Math.cos(time*.13)*.055;
+
+        sleighGroup.userData.deer.forEach((deer, index) => {
+          deer.userData.legs.forEach((leg,i) => {
+            leg.rotation.x =
+              Math.sin(time*8 + i*Math.PI*.62 + index*.7)*.38;
+          });
+
+          deer.position.y =
+            Math.sin(time*5 + index*.7)*.07;
+        });
+
+        const flightSanta = sleighGroup.userData.flightSanta;
+
+        flightSanta.userData.phase += dt*2.6;
+        flightSanta.position.y = .73 + Math.sin(time*2.7)*.04;
+        flightSanta.userData.rightArm.rotation.z =
+          1.72 + Math.sin(time*4.5)*.28;
+      }
+
+      for (const light of animatedLights) {
+        light.light.intensity =
+          light.base * (.88 + .12*Math.sin(time*2.1 + light.phase));
+      }
+
+      if (starMaterial) {
+        starMaterial.opacity = .7 + Math.sin(time*1.5)*.09;
+      }
+
+      if (treeGroup) {
+        treeGroup.rotation.y = Math.sin(time*.19)*.025;
+      }
+    }
+
+    function updateBursts(dt) {
+      for (let n = burstSystems.length - 1; n >= 0; n--) {
+        const burst = burstSystems[n];
+        burst.age += dt;
+
+        for (let i = 0; i < burst.positions.length / 3; i++) {
+          const j = i*3;
+
+          burst.velocities[j+1] -= 2.3 * dt;
+
+          burst.positions[j] += burst.velocities[j] * dt;
+          burst.positions[j+1] += burst.velocities[j+1] * dt;
+          burst.positions[j+2] += burst.velocities[j+2] * dt;
+
+          burst.velocities[j] *= Math.pow(.98,dt*60);
+          burst.velocities[j+2] *= Math.pow(.98,dt*60);
+        }
+
+        burst.points.geometry.attributes.position.needsUpdate = true;
+
+        burst.material.opacity =
+          Math.max(0,1 - burst.age / burst.life);
+
+        burst.material.size =
+          .105 * (1 - .35 * burst.age / burst.life);
+
+        if (burst.age >= burst.life) {
+          scene.remove(burst.points);
+          burst.points.geometry.dispose();
+          burst.material.dispose();
+          burstSystems.splice(n,1);
+        }
+      }
+    }
+
+    function updateCamera(dt) {
+      const smooth = 1 - Math.exp(-3.1 * dt);
+
+      camera.position.lerp(cameraGoal.position,smooth);
+      controls.target.lerp(cameraGoal.target,smooth);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(),.05);
+      elapsed += dt;
+
+      updateSnow(dt,elapsed);
+      updateActors(dt,elapsed);
+      updateBursts(dt);
+      updateCamera(dt);
+
+      controls.autoRotate = autoOrbit;
+      controls.update(dt);
+
+      composer.render();
+    }
+
+    /* -------------------------------------------------------
+       SANTA CLICK INTERACTION
+    ------------------------------------------------------- */
+
+    function handleCanvasTap(event) {
+      if (!lastPointer) return;
+
+      const dx = event.clientX - lastPointer.x;
+      const dy = event.clientY - lastPointer.y;
+
+      lastPointer = null;
+
+      if (Math.hypot(dx,dy) > 7) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+
+      pointer.x =
+        ((event.clientX - rect.left) / rect.width) * 2 - 1;
+
+      pointer.y =
+        -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer,camera);
+
+      const hits = raycaster.intersectObjects(santaActors,true);
+
+      if (!hits.length) return;
+
+      const actor = hits[0].object.userData.santaRoot;
+
+      if (!actor || !actor.userData) return;
+
+      actor.userData.jumpVelocity = 4.9;
+      actor.userData.spinVelocity = 8.4;
+
+      const world = new THREE.Vector3();
+      actor.getWorldPosition(world);
+      world.y += 2.2;
+
+      spawnBurst(
+        world,
+        125,
+        [0xffd37a,0xfff1c9,0xf38b9a]
+      );
+
+      showToast(
+        `Ho ho ho! ${actor.userData.name} wishes you joy ✨`
+      );
+    }
+
+    function handleWish() {
+      const location = new THREE.Vector3(-.1,5.15,-1.7);
+
+      spawnBurst(
+        location,
+        260,
+        [0xffd27b,0xfff1c8,0xa9dfff,0xff8895,0xb6f2d0]
+      );
+
+      spawnBurst(
+        new THREE.Vector3(-3.35,2.7,2.6),
+        100,
+        [0xffdfa0,0xfff4d8,0xa7d8ff]
+      );
+
+      showToast('Your Christmas wish is on its way ✨');
+    }
+
+    /* -------------------------------------------------------
+       INDIA / IST LIVE CLOCK
+    ------------------------------------------------------- */
+
+    function updateLocalClock() {
+      const now = new Date();
+
+      const dateFormatter = new Intl.DateTimeFormat('en-IN',{
+        timeZone: 'Asia/Kolkata',
+        weekday: 'long',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+
+      const timeFormatter = new Intl.DateTimeFormat('en-IN',{
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+
+      const dateText = dateFormatter
+        .format(now)
+        .replace(',', ' ·')
+        .toUpperCase();
+
+      document.getElementById('local-date').textContent = dateText;
+      document.getElementById('local-clock').textContent =
+        timeFormatter.format(now).toUpperCase();
+    }
+
+    /* -------------------------------------------------------
+       WEB AUDIO FESTIVE CHIME SYNTHESIZER
+    ------------------------------------------------------- */
+
+    const NOTE = {
+      C5: 523.25,
+      D5: 587.33,
+      E5: 659.25,
+      F5: 698.46,
+      G5: 783.99,
+      A5: 880,
+      B5: 987.77,
+      C6: 1046.5
+    };
+
+    const JINGLE = [
+      ['E5',.25],['E5',.25],['E5',.5],
+      ['E5',.25],['E5',.25],['E5',.5],
+      ['E5',.25],['G5',.25],['C5',.32],
+      ['D5',.18],['E5',.8],
+
+      ['F5',.25],['F5',.25],['F5',.25],
+      ['F5',.25],['F5',.25],['E5',.25],
+      ['E5',.25],['E5',.18],['E5',.18],
+
+      ['D5',.25],['D5',.25],['E5',.25],
+      ['D5',.5],['G5',.5]
+    ];
+
+    function playBell(noteName, startAt, duration) {
+      if (!audioContext || !musicGain) return;
+
+      const frequency = NOTE[noteName];
+      if (!frequency) return;
+
+      const osc = audioContext.createOscillator();
+      const overtone = audioContext.createOscillator();
+
+      const amp = audioContext.createGain();
+      const overtoneAmp = audioContext.createGain();
+
+      osc.type = 'sine';
+      overtone.type = 'triangle';
+
+      osc.frequency.setValueAtTime(frequency,startAt);
+      overtone.frequency.setValueAtTime(frequency*2.01,startAt);
+
+      amp.gain.setValueAtTime(.0001,startAt);
+      amp.gain.exponentialRampToValueAtTime(.13,startAt+.018);
+      amp.gain.exponentialRampToValueAtTime(
+        .0001,
+        startAt+duration*1.85
+      );
+
+      overtoneAmp.gain.setValueAtTime(.0001,startAt);
+      overtoneAmp.gain.exponentialRampToValueAtTime(
+        .022,
+        startAt+.02
+      );
+      overtoneAmp.gain.exponentialRampToValueAtTime(
+        .0001,
+        startAt+duration*1.15
+      );
+
+      osc.connect(amp);
+      amp.connect(musicGain);
+
+      overtone.connect(overtoneAmp);
+      overtoneAmp.connect(musicGain);
+
+      osc.start(startAt);
+      overtone.start(startAt);
+
+      osc.stop(startAt+duration*1.9);
+      overtone.stop(startAt+duration*1.2);
+
+      osc.onended = () => {
+        osc.disconnect();
+        amp.disconnect();
+      };
+
+      overtone.onended = () => {
+        overtone.disconnect();
+        overtoneAmp.disconnect();
+      };
+    }
+
+    function startMusic() {
+      const AudioCtx =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioCtx) {
+        showToast('Audio chimes are not supported in this browser');
+        return;
+      }
+
+      try {
+        if (!audioContext) {
+          audioContext = new AudioCtx();
+
+          musicGain = audioContext.createGain();
+          musicGain.gain.value = .62;
+          musicGain.connect(audioContext.destination);
+        }
+
+        audioContext.resume();
+
+        const resumeAt = audioContext.currentTime;
+
+        musicGain.gain.cancelScheduledValues(resumeAt);
+        musicGain.gain.setTargetAtTime(.62,resumeAt,.08);
+
+        musicActive = true;
+
+        const button = document.getElementById('music-button');
+
+        button.setAttribute('aria-pressed','true');
+
+        button.innerHTML =
+          '<span class="btn-icon" aria-hidden="true">♫</span> Pause Festive Chimes';
+
+        const runPhrase = () => {
+          if (!musicActive || !audioContext) return;
+
+          const startAt = audioContext.currentTime + .08;
+          let cursor = 0;
+
+          for (const [note,duration] of JINGLE) {
+            playBell(note,startAt+cursor,duration*.78);
+            cursor += duration*.72;
+          }
+
+          musicTimer = window.setTimeout(
+            runPhrase,
+            (cursor+1.1)*1000
+          );
+        };
+
+        window.clearTimeout(musicTimer);
+        runPhrase();
+
+        showToast('A little music-box magic ♫');
+      } catch (error) {
+        console.error('Unable to start festive audio:',error);
+        showToast('Audio could not be started on this device');
+      }
+    }
+
+    function stopMusic() {
+      musicActive = false;
+      window.clearTimeout(musicTimer);
+
+      if (musicGain && audioContext) {
+        const now = audioContext.currentTime;
+
+        musicGain.gain.cancelScheduledValues(now);
+        musicGain.gain.setTargetAtTime(.0001,now,.055);
+      }
+
+      const button = document.getElementById('music-button');
+
+      button.setAttribute('aria-pressed','false');
+
+      button.innerHTML =
+        '<span class="btn-icon" aria-hidden="true">♫</span> Play Festive Chimes';
+    }
+
+    /* -------------------------------------------------------
+       RESPONSIVE RESIZE AND UI EVENTS
+    ------------------------------------------------------- */
+
+    function onResize() {
+      if (!renderer || !camera || !composer) return;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1,2)
+      );
+
+      renderer.setSize(width,height);
+      composer.setSize(width,height);
+      bloomPass.setSize(width,height);
+    }
+
+    function bindUI() {
+      document
+        .getElementById('wish-button')
+        .addEventListener('click',handleWish);
+
+      document
+        .getElementById('music-button')
+        .addEventListener('click',() => {
+          musicActive ? stopMusic() : startMusic();
+        });
+
+      document
+        .getElementById('autorotate-button')
+        .addEventListener('click',event => {
+          autoOrbit = !autoOrbit;
+
+          event.currentTarget.setAttribute(
+            'aria-pressed',
+            String(autoOrbit)
+          );
+
+          event.currentTarget.innerHTML =
+            `<span aria-hidden="true">⟳</span> Auto orbit: ${autoOrbit ? 'on' : 'off'}`;
+        });
+
+      document.querySelectorAll('[data-camera]').forEach(button => {
+        button.addEventListener(
+          'click',
+          () => flyToPreset(button.dataset.camera)
+        );
+      });
+
+      renderer.domElement.addEventListener(
+        'pointerdown',
+        event => {
+          lastPointer = {
+            x: event.clientX,
+            y: event.clientY
+          };
+        }
+      );
+
+      renderer.domElement.addEventListener(
+        'pointerup',
+        handleCanvasTap
+      );
+
+      renderer.domElement.addEventListener(
+        'pointercancel',
+        () => {
+          lastPointer = null;
+        }
+      );
+
+      window.addEventListener('resize',onResize,{ passive:true });
+
+      document.addEventListener('visibilitychange',() => {
+        if (document.hidden && musicActive) {
+          stopMusic();
+        }
+      });
+    }
+
+    /* -------------------------------------------------------
+       STARTUP AND ERROR HANDLING
+    ------------------------------------------------------- */
+
+    async function boot() {
+      try {
+        createWorld();
+        initRenderer();
+        bindUI();
+
+        clock = new THREE.Clock();
+
+        updateLocalClock();
+        window.setInterval(updateLocalClock,1000);
+
+        flyToPreset('main');
+
+        loading.classList.add('done');
+
+        animate();
+      } catch (error) {
+        console.error('Winter wonderland failed to initialize:',error);
+
+        loading.innerHTML = `
+          <div class="error-card">
+            <h2>The wonderland needs a moment.</h2>
+            <p>
+              This experience needs a modern browser with WebGL and internet
+              access for the Three.js modules. Try reopening the page in an
+              up-to-date browser with hardware acceleration enabled.
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    boot();
+
+    window.addEventListener('beforeunload',() => {
+      stopMusic();
+
+      if (renderer) {
+        renderer.dispose();
+      }
+    });
+  </script>
+</body>
+</html>

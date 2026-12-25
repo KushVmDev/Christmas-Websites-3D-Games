@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A warm Christmas greeting with a countdown, festive cards, a mini playlist, and an e-card preview.">
+  <title>Merry Christmas from Our Home</title>
+  <style>
+    :root {
+      --pine: #0f2d24;
+      --pine-2: #173f30;
+      --cream: #f8f4ec;
+      --paper: #fffdf7;
+      --gold: #d4af37;
+      --crimson: #b8332a;
+      --ink: #1d2a25;
+      --muted: #4d5b55;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(15, 45, 36, 0.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--cream);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      line-height: 1.2;
+      margin: 0 0 0.5rem;
+      font-weight: 700;
+    }
+
+    p { margin: 0 0 1rem; }
+
+    img, svg { max-width: 100%; display: block; }
+
+    .wrap {
+      width: min(1100px, 100% - 2.5rem);
+      margin-inline: auto;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .on-dark :focus-visible { outline-color: var(--gold); }
+
+    /* ---------- Snowfall ---------- */
+    .snow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .flake {
+      position: absolute;
+      top: -12px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: 0.85;
+      animation-name: fall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    @keyframes fall {
+      from { transform: translate3d(0, -12px, 0); }
+      to   { transform: translate3d(30px, 110vh, 0); }
+    }
+
+    main, header, footer { position: relative; z-index: 1; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.22), transparent 40%),
+        linear-gradient(160deg, var(--pine) 0%, var(--pine-2) 100%);
+      color: var(--cream);
+      padding: clamp(3.5rem, 9vw, 7rem) 0 clamp(3rem, 7vw, 5rem);
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1rem;
+      font-weight: 700;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 7vw, 4.2rem);
+      color: var(--cream);
+      margin-bottom: 1rem;
+    }
+
+    .hero .note {
+      max-width: 36rem;
+      margin-inline: auto;
+      font-size: clamp(1.05rem, 2.5vw, 1.2rem);
+      color: #e9e3d4;
+    }
+
+    .star {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1.25rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font: inherit;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 0.85rem 1.6rem;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+      min-height: 48px;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--crimson);
+      color: #fff;
+      margin-top: 1.5rem;
+    }
+    .btn-primary:hover { background: #9c2820; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--crimson);
+      border-color: var(--crimson);
+    }
+    .btn-outline:hover { background: rgba(184, 51, 42, 0.08); }
+
+    /* ---------- Sections ---------- */
+    section { padding: clamp(3rem, 7vw, 5rem) 0; }
+
+    .section-head { text-align: center; margin-bottom: 2rem; }
+    .section-head p { color: var(--muted); max-width: 36rem; margin-inline: auto; }
+
+    h2 { font-size: clamp(1.7rem, 4.5vw, 2.4rem); }
+
+    /* ---------- Countdown + cards ---------- */
+    .countdown-card {
+      background: var(--pine);
+      color: var(--cream);
+      border-radius: var(--radius);
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      box-shadow: var(--shadow);
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .countdown-card .label {
+      color: var(--gold);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .countdown {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+
+    .countdown li {
+      background: rgba(248, 244, 236, 0.06);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 10px;
+      padding: 0.9rem 0.25rem;
+    }
+
+    .countdown .num {
+      display: block;
+      font-family: Georgia, serif;
+      font-size: clamp(1.7rem, 6vw, 2.8rem);
+      font-weight: 700;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .countdown small {
+      font-size: 0.8rem;
+      color: #e9e3d4;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .christmas-today {
+      font-family: Georgia, serif;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      color: var(--gold);
+      margin: 0.5rem 0 0;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab {
+      font: inherit;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 0.5rem 1.1rem;
+      border-radius: 999px;
+      border: 2px solid var(--pine);
+      background: transparent;
+      color: var(--pine);
+      cursor: pointer;
+    }
+
+    .tab[aria-pressed="true"] {
+      background: var(--pine);
+      color: var(--cream);
+    }
+
+    .greeting-card {
+      background: var(--paper);
+      border: 1px solid #e6dcc6;
+      border-top: 6px solid var(--crimson);
+      border-radius: var(--radius);
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      max-width: 40rem;
+      margin: 0 auto;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .greeting-card h3 { color: var(--crimson); }
+    .greeting-card .sign {
+      font-style: italic;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* ---------- Gallery + playlist ---------- */
+    .grid {
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: 1fr;
+    }
+
+    .gallery {
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+
+    .memory {
+      margin: 0;
+      background: var(--pine-2);
+      color: var(--cream);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .memory .art {
+      aspect-ratio: 4 / 3;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #1f4d3b, #0f2d24);
+    }
+
+    .memory .art svg { width: 45%; height: auto; }
+
+    .memory figcaption {
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      color: #efe9db;
+    }
+
+    .playlist {
+      background: var(--paper);
+      border-radius: var(--radius);
+      padding: clamp(1.25rem, 4vw, 2rem);
+      box-shadow: var(--shadow);
+      border: 1px solid #e6dcc6;
+    }
+
+    .playlist ol {
+      margin: 0;
+      padding-left: 1.5rem;
+    }
+
+    .playlist li {
+      padding: 0.55rem 0;
+      border-bottom: 1px dashed #d9cdb2;
+      color: var(--ink);
+    }
+
+    .playlist li:last-child { border-bottom: 0; }
+
+    .playlist .meta {
+      display: block;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* ---------- Modal ---------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 22, 18, 0.72);
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      z-index: 10;
+    }
+
+    .modal {
+      background: var(--paper);
+      color: var(--ink);
+      width: min(640px, 100%);
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      border-radius: var(--radius);
+      padding: clamp(1.25rem, 4vw, 2rem);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal h2 { font-size: 1.6rem; margin: 0; color: var(--pine); }
+
+    .close {
+      font: inherit;
+      font-size: 1.6rem;
+      line-height: 1;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--pine);
+      background: transparent;
+      color: var(--pine);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    form { display: grid; gap: 0.9rem; }
+
+    label {
+      display: grid;
+      gap: 0.3rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    input, textarea {
+      font: inherit;
+      font-weight: 400;
+      padding: 0.7rem 0.8rem;
+      border: 2px solid #cfc3a8;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      width: 100%;
+    }
+
+    textarea { min-height: 100px; resize: vertical; }
+
+    .form-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+    .preview {
+      margin-top: 1.25rem;
+      border: 2px dashed var(--gold);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      background: #fffaf0;
+      text-align: center;
+    }
+
+    .preview .to { font-weight: 700; color: var(--crimson); margin: 0 0 0.5rem; }
+    .preview .msg { margin: 0 0 0.75rem; white-space: pre-line; }
+    .preview .from { font-style: italic; color: var(--muted); margin: 0; }
+
+    .status { font-size: 0.9rem; color: var(--muted); margin: 0; min-height: 1.2em; }
+
+    /* ---------- Footer ---------- */
+    footer {
+      background: var(--pine);
+      color: #e9e3d4;
+      text-align: center;
+      padding: 2rem 0;
+      font-size: 0.9rem;
+    }
+
+    footer .gold { color: var(--gold); }
+
+    /* ---------- Responsive ---------- */
+    @media (min-width: 640px) {
+      .grid.two { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 420px) {
+      .countdown { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ---------- Reduced motion ---------- */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .snow { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <header class="hero on-dark">
+    <div class="wrap">
+      <svg class="star" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <path d="M32 4l7.4 17.6L58 23.5l-13.3 11.6L48.6 54 32 44.4 15.4 54l3.9-18.9L6 23.5l18.6-1.9z" fill="#d4af37"/>
+      </svg>
+      <span class="eyebrow">Season's Greetings</span>
+      <h1>Merry Christmas, and warm wishes to you</h1>
+      <p class="note">
+        Thank you for being part of our year. May your home be full of light,
+        your table full of laughter, and your heart full of quiet joy.
+      </p>
+      <button class="btn btn-primary" type="button" id="

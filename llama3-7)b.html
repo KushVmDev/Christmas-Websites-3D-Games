@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merry & Happy Christmas — 25 December 2026</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #14141f;
+            font-family: Arial, sans-serif;
+        }
+        
+        #loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        #loading-overlay .progress-bar {
+            width: 50%;
+            height: 10px;
+            background-color: #333;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        #loading-overlay .progress-bar .progress {
+            width: 0;
+            height: 100%;
+            background-color: #fff;
+            border-radius: 5px;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+        }
+        
+        #hud .score {
+            font-size: 18px;
+        }
+        
+        #hud .timer {
+            font-size: 18px;
+        }
+        
+        #hud .mute-button {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-overlay">
+        <h1>Merry & Happy Christmas — 25 December 2026</h1>
+        <div class="progress-bar">
+            <div class="progress" style="width: 0%"></div>
+        </div>
+        <button id="start-button" style="display: none;">Start Game</button>
+    </div>
+    <div id="hud" style="display: none;">
+        <span class="score">Score: 0</span>
+        <span class="timer">Time: 90s</span>
+        <span class="mute-button">Mute</span>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer, sleigh, reindeer, gifts = [], chimneys = [], snowflakes = [], audioContext, bellSound, windSound, chimeSound, whooshSound;
+        
+        function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x14141f, 0.1);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 50;
+            
+            renderer = new THREE.WebGLRenderer({
+                antialias: true
+            });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+            
+            // Load sounds
+            audioContext = new AudioContext();
+            bellSound = generateSound(261.63, 0.5, 0.5); // C4
+            windSound = generateSound(174.61, 0.5, 1); // F3
+            chimeSound = generateSound(329.63, 0.5, 0.5); // E4
+            whooshSound = generateSound(440, 0.5, 1); // A4
+            
+            // Create sleigh and reindeer
+            sleigh = new THREE.Mesh(new THREE.BoxGeometry(10, 2, 5), new THREE.MeshPhongMaterial({ color: 0xff0000 }));
+            sleigh.position.y = 5;
+            scene.add(sleigh);
+            
+            reindeer = [];
+            for (let i = 0; i < 4; i++) {
+                const reindeerMesh = new THREE.Mesh(new THREE.SphereGeometry(2, 32, 32), new THREE.MeshPhongMaterial({ color: 0xffffff }));
+                reindeerMesh.position.x = (i - 1.5) * 5;
+                reindeerMesh.position.y = 2;
+                reindeer.push(reindeerMesh);
+                scene.add(reindeerMesh);
+            }
+            
+            // Create gifts
+            for (let i = 0; i < 10; i++) {
+                const giftMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshPhongMaterial({ color: 0x00ff00 }));
+                giftMesh.position.x = Math.random() * 100 - 50;
+                giftMesh.position.y = Math.random() * 10 - 5;
+                giftMesh.position.z = Math.random() * 100 - 50;
+                gifts.push(giftMesh);
+                scene.add(giftMesh);
+            }
+            
+            // Create chimneys
+            for (let i = 0; i < 10; i++) {
+                const chimneyMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 5, 32), new THREE.MeshPhongMaterial({ color: 0x0000ff }));
+                chimneyMesh.position.x = Math.random() * 100 - 50;
+                chimneyMesh.position.y = Math.random() * 10 - 5;
+                chimneyMesh.position.z = Math.random() * 100 - 50;
+                chimneys.push(chimneyMesh);
+                scene.add(chimneyMesh);
+            }
+            
+            // Create snowflakes
+            for (let i = 0; i < 2000; i++) {
+                const snowflakeMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
+                snowflakeMesh.position.x = Math.random() * 100 - 50;
+                snowflakeMesh.position.y = Math.random() * 100 - 50;
+                snowflakeMesh.position.z = Math.random() * 100 - 50;
+                snowflakes.push(snowflakeMesh);
+                scene.add(snowflakeMesh);
+            }
+            
+            // Add lights
+            const moonLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            moonLight.position.set(0, 10, 0);
+            scene.add(moonLight);
+            
+            const streetLight = new THREE.PointLight(0xffffff, 0.5, 100);
+            streetLight.position.set(0, 2, 0);
+            scene.add(streetLight);
+            
+            // Initialize clock
+            const clock = new THREE.Clock();
+            
+            // Initialize progress bar
+            const progressBar = document.querySelector('.progress');
+            let progress = 0;
+            
+            // Initialize HUD
+            const hud = document.getElementById('hud');
+            const scoreText = document.querySelector('.score');
+            const timerText = document.querySelector('.timer');
+            const muteButton = document.querySelector('.mute-button');
+            
+            // Initialize game state
+            let score = 0;
+            let timer = 90;
+            let isMuted = false;
+            
+            // Animate scene
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                // Update progress bar
+                if (progress < 100) {
+                    progress += 0.1;
+                    progressBar.style.width = `${progress}%`;
+                } else {
+                    // Hide loading overlay and show game
+                    document.getElementById('loading-overlay').style.display = 'none';
+                    hud.style.display = 'block';
+                }
+                
+                // Update game state
+                if (timer > 0) {
+                    timer -= clock.getDelta();
+                    timerText.textContent = `Time: ${Math.floor(timer)}s`;
+                } else {
+                    // Game over
+                    alert(`Game Over! Your score is ${score}.`);
+                }
+                
+                // Update score
+                scoreText.textContent = `Score: ${score}`;
+                
+                // Update mute state
+                if (isMuted) {
+                    audioContext.suspend();
+                } else {
+                    audioContext.resume();
+                }
+                
+                // Update scene
+                camera.position.x = sleigh.position.x;
+                camera.position.y = sleigh.position.y + 5;
+                camera.position.z = sleigh.position.z + 50;
+                camera.lookAt(sleigh.position);
+                
+                // Update reindeer
+                for (let i = 0; i < reindeer.length; i++) {
+                    reindeer[i].position.x = sleigh.position.x + (i - 1.5) * 5;
+                    reindeer[i].position.y = sleigh.position.y + 2;
+                }
+                
+                // Update gifts
+                for (let i = 0; i < gifts.length; i++) {
+                    gifts[i].position.y -= 0.01;
+                    if (gifts[i].position.y < -10) {
+                        gifts[i].position.y = 10;
+                        gifts[i].position.x = Math.random() * 100 - 50;
+                        gifts[i].position.z = Math.random() * 100 - 50;
+                    }
+                }
+                
+                // Update chimneys
+                for (let i = 0; i < chimneys.length; i++) {
+                    chimneys[i].position.y += 0.01;
+                    if (chimneys[i].position.y > 10) {
+                        chimneys[i].position.y = -10;
+                        chimneys[i].position.x = Math.random() * 100 - 50;
+                        chimneys[i].position.z = Math.random() * 100 - 50;
+                    }
+                }
+                
+                // Update snowflakes
+                for (let i = 0; i < snowflakes.length; i++) {
+                    snowflakes[i].position.y -= 0.01;
+                    if (snowflakes[i].position.y < -50) {
+                        snowflakes[i].position.y = 50;
+                        snowflakes[i].position.x = Math.random() * 100 - 50;
+                        snowflakes[i].position.z = Math.random() * 100 - 50;
+                    }
+                }
+                
+                // Collision detection
+                for (let i = 0; i < gifts.length; i++) {
+                    for (let j = 0; j < chimneys.length; j++) {
+                        if (gifts[i].position.x < chimneys[j].position.x + 1 &&
+                            gifts[i].position.x > chimneys[j].position.x - 1 &&
+                            gifts[i].position.y < chimneys[j].position.y + 1 &&
+                            gifts[i].position.y > chimneys[j].position.y - 1 &&
+                            gifts[i].position.z < chimneys[j].position.z + 1 &&
+                            gifts[i].position.z > chimneys[j].position.z - 1) {
+                            // Gift delivered
+                            score += 100;
+                            gifts[i].position.y = 10;
+                            gifts[i].position.x = Math.random() * 100 - 50;
+                            gifts[i].position.z = Math.random() * 100 - 50;
+                            chimeSound.play();
+                        }
+                    }
+                }
+                
+                // Handle user input
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === ' ') {
+                        // Drop gift
+                        whooshSound.play();
+                        for (let i = 0; i < gifts.length; i++) {
+                            if (gifts[i].position.y > 0) {
+                                gifts[i].position.y -= 0.1;
+                            }
+                        }
+                    }
+                });
+                
+                document.addEventListener('click', (event) => {
+                    if (event.target === muteButton) {
+                        isMuted = !isMuted;
+                        if (isMuted) {
+                            audioContext.suspend();
+                        } else {
+                            audioContext.resume();
+                        }
+                    }
+                });
+                
+                renderer.render(scene, camera);
+            }
+            
+            // Generate sound
+            function generateSound(frequency, duration, volume) {
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.value = frequency;
+                gain.gain.value = volume;
+                oscillator.connect(gain);
+                gain.connect(audioContext.destination);
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + duration);
+                return oscillator;
+            }
+            
+            // Start game
+            document.getElementById('start-button').addEventListener('click', () => {
+                animate();
+            });
+            document.getElementById('start-button').style.display = 'block';
+        }
+        
+        init();
+    </script>
+</body>
+</html>

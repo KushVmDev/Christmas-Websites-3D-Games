@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Christmas Sleigh Drop — 25 December 2026</title>
+<style>
+  :root{
+    --glass: rgba(16, 28, 52, 0.55);
+    --glass-border: rgba(255,255,255,0.18);
+    --gold: #ffd166;
+    --red: #ff5d5d;
+    --green: #7ae582;
+    --text: #eef4ff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050b1c;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text);}
+  #game-canvas{position:fixed;inset:0;display:block;touch-action:none;}
+
+  /* ---------- Glass panels ---------- */
+  .glass{
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-radius:16px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.35);
+  }
+
+  /* ---------- Loading overlay ---------- */
+  #loader{
+    position:fixed;inset:0;z-index:100;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 30%, #14264d 0%, #060c1e 70%);
+    transition:opacity .8s ease;
+  }
+  #loader.hidden{opacity:0;pointer-events:none;}
+  .loader-card{
+    padding:clamp(24px,5vw,48px) clamp(28px,6vw,64px);
+    text-align:center;max-width:min(92vw,560px);
+  }
+  .loader-card h1{
+    font-size:clamp(1.3rem,4.5vw,2.2rem);
+    font-weight:700;letter-spacing:.5px;
+    background:linear-gradient(90deg,#ffd166,#fff3c4,#ff8fa3,#ffd166);
+    background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shimmer 4s linear infinite;
+    margin-bottom:8px;
+  }
+  .loader-card p{font-size:clamp(.8rem,2.5vw,1rem);opacity:.75;margin-bottom:26px;}
+  @keyframes shimmer{to{background-position:300% 0;}}
+  .progress-track{
+    width:100%;height:8px;border-radius:99px;
+    background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:24px;
+  }
+  .progress-fill{
+    height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#ff5d5d,#ffd166,#7ae582);
+    transition:width .25s ease;
+  }
+  #start-btn{
+    display:none;
+    padding:14px 42px;font-size:1.05rem;font-weight:700;letter-spacing:1px;
+    color:#0a1428;background:linear-gradient(135deg,#ffd166,#ff9f43);
+    border:none;border-radius:99px;cursor:pointer;
+    box-shadow:0 6px 24px rgba(255,209,102,.35);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  #start-btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 10px 32px rgba(255,209,102,.5);}
+  .mode-row{display:flex;gap:10px;justify-content:center;margin-bottom:22px;flex-wrap:wrap;}
+  .mode-row button{
+    padding:8px 18px;border-radius:99px;font-size:.85rem;cursor:pointer;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:var(--text);
+  }
+  .mode-row button.active{background:rgba(255,209,102,.25);border-color:var(--gold);color:var(--gold);}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:fixed;top:12px;left:50%;transform:translateX(-50%);
+    z-index:50;display:none;gap:10px;align-items:stretch;flex-wrap:nowrap;
+    padding:10px 16px;font-size:clamp(.7rem,2vw,.95rem);
+    white-space:nowrap;
+  }
+  #hud.visible{display:flex;}
+  .hud-item{display:flex;flex-direction:column;align-items:center;padding:0 12px;min-width:64px;}
+  .hud-item .label{font-size:.62em;opacity:.65;text-transform:uppercase;letter-spacing:1.2px;}
+  .hud-item .value{font-size:1.25em;font-weight:700;color:var(--gold);}
+  #hud-combo .value{color:var(--green);}
+  #hud-timer .value{color:#9ad0ff;}
+  #hud-clock .value{color:#ffb3c1;font-size:.85em;}
+  #mute-btn{
+    align-self:center;margin-left:4px;
+    width:40px;height:40px;border-radius:50%;border:1px solid var(--glass-border);
+    background:rgba(255,255,255,.08);color:var(--text);font-size:1.1rem;cursor:pointer;
+  }
+
+  /* ---------- Touch controls ---------- */
+  #touch-ui{position:fixed;inset:0;z-index:40;display:none;pointer-events:none;}
+  #touch-ui.visible{display:block;}
+  #joystick-base{
+    position:absolute;left:6%;bottom:8%;width:130px;height:130px;border-radius:50%;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto;
+  }
+  #joystick-knob{
+    position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 35% 30%, #ffe9a8, #ffb347);
+    box-shadow:0 4px 14px rgba(0,0,0,.4);
+  }
+  #drop-btn{
+    position:absolute;right:6%;bottom:9%;width:96px;height:96px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.35);
+    background:radial-gradient(circle at 32% 28%, #ff8a8a, #c62828);
+    color:#fff;font-weight:800;font-size:.8rem;letter-spacing:1px;
+    pointer-events:auto;cursor:pointer;box-shadow:0 6px 20px rgba(198,40,40,.5);
+    transition:transform .1s ease;
+  }
+  #drop-btn:active{transform:scale(.92);}
+
+  /* ---------- End modal ---------- */
+  #end-modal{
+    position:fixed;inset:0;z-index:90;display:none;
+    align-items:center;justify-content:center;
+    background:rgba(4,8,20,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  #end-modal.visible{display:flex;}
+  .end-card{padding:clamp(26px,5vw,44px) clamp(30px,6vw,60px);text-align:center;max-width:min(92vw,460px);}
+  .end-card h2{font-size:clamp(1.4rem,4vw,2rem);color:var(--gold);margin-bottom:6px;}
+  .end-card .rank{font-size:1rem;color:var(--green);margin-bottom:20px;font-style:italic;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px;}
+  .stat{padding:12px;border-radius:12px;background:rgba(255,255,255,.06);}
+  .stat .num{font-size:1.5rem;font-weight:800;color:var(--gold);}
+  .stat .lbl{font-size:.7rem;opacity:.7;text-transform:uppercase;letter-spacing:1px;}
+  #play-again{
+    padding:13px 40px;font-size:1rem;font-weight:700;border:none;border-radius:99px;cursor:pointer;
+    color:#0a1428;background:linear-gradient(135deg,#7ae582,#38b000);
+    box-shadow:0 6px 22px rgba(122,229,130,.35);
+  }
+  @media (max-width:520px){
+    #hud{gap:2px;padding:8px 8px;}
+    .hud-item{padding:0 6px;min-width:52px;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<!-- Loading overlay -->
+<div id="loader">
+  <div class="loader-card glass">
+    <h1>Merry &amp; Happy Christmas — 25 December 2026</h1>
+    <p>Forging snowflakes, tuning sleigh bells…</p>
+    <div class="mode-row">
+      <button id="mode-rush" class="active">🎁 90s Rush</button>
+      <button id="mode-endless">∞ Endless</button>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <button id="start-btn">TAKE OFF 🛷</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="glass">
+  <div class="hud-item" id="hud-score"><span class="label">Score</span><span class="value" id="v-score">0</span></div>
+  <div class="hud-item" id="hud-combo"><span class="label">Combo</span><span class="value" id="v-combo">×1</span></div>
+  <div class="hud-item"><span class="label">Delivered</span><span class="value" id="v-delivered">0</span></div>
+  <div class="hud-item" id="hud-timer"><span class="label">Time</span><span class="value" id="v-timer">90</span></div>
+  <div class="hud-item" id="hud-clock"><span class="label">Local</span><span class="value" id="v-clock">25 Dec 2026</span></div>
+  <button id="mute-btn" title="Mute / Unmute">🔊</button>
+</div>
+
+<!-- Touch controls -->
+<div id="touch-ui">
+  <div id="joystick-base"><div id="joystick-knob"></div></div>
+  <button id="drop-btn">DROP</button>
+</div>
+
+<!-- End modal -->
+<div id="end-modal">
+  <div class="end-card glass">
+    <h2>🎄 Run Complete!</h2>
+    <div class="rank" id="end-rank">Master Sleigh Pilot</div>
+    <div class="stat-grid">
+      <div class="stat"><div class="num" id="end-score">0</div><div class="lbl">Score</div></div>
+      <div class="stat"><div class="num" id="end-delivered">0</div><div class="lbl">Delivered</div></div>
+      <div class="stat"><div class="num" id="end-accuracy">0%</div><div class="lbl">Accuracy</div></div>
+      <div class="stat"><div class="num" id="end-bestcombo">×1</div><div class="lbl">Best Combo</div></div>
+    </div>
+    <button id="play-again">Play Again ↻</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   Christmas Sleigh Drop — single-file procedural 3D game
+   Three.js r188 · Web Audio synthesis · zero external assets
+   ============================================================ */
+
+// ---------- Utilities ----------
+const rand  = (a, b) => a + Math.random() * (b - a);
+const randI = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp  = (a, b, t) => a + (b - a) * t;
+
+// ---------- Game state ----------
+const G = {
+  mode: 'rush',            // 'rush' | 'endless'
+  running: false,
+  over: false,
+  score: 0,
+  delivered: 0,
+  dropped: 0,
+  combo: 1,
+  bestCombo: 1,
+  timeLeft: 90,
+  speed: 0,
+  baseSpeed: 22,
+  windX: 0,
+  muted: false,
+  difficulty: 0,
+};
+
+// ---------- Renderer / Scene / Camera ----------
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b1836, 0.011);
+scene.background = new THREE.Color(0x0b1836);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 600);
+camera.position.set(0, 14, 18);
+
+// ---------- Lighting ----------
+scene.add(new THREE.AmbientLight(0x334466, 0.9));
+const moonLight = new THREE.DirectionalLight(0xbfd4ff, 1.6);
+moonLight.position.set(-60, 90, -40);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.camera.left = -80; moonLight.shadow.camera.right = 80;
+moonLight.shadow.camera.top = 80;   moonLight.shadow.camera.bottom = -80;
+moonLight.shadow.camera.far = 300;
+scene.add(moonLight);
+
+// ---------- Star dome & moon ----------
+{
+  const starGeo = new THREE.BufferGeometry();
+  const N = 1400, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const th = rand(0, Math.PI * 2), ph = rand(0, Math.PI * 0.48), r = 480;
+    pos[i*3]   = r * Math.sin(ph) * Math.cos(th);
+    pos[i*3+1] = r * Math.cos(ph);
+    pos[i*3+2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0xffffff, size: 1.4, sizeAttenuation: false, fog: false, transparent: true, opacity: .85
+  }));
+  scene.add(stars);
+
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(14, 32, 32),
+    new THREE.MeshBasicMaterial({ color: 0xf4f7ff, fog: false })
+  );
+  moon.position.set(-160, 190, -320);
+  scene.add(moon);
+}
+
+// ---------- Procedural snow ground (rolling hills, recycled strips) ----------
+const terrainGroup = new THREE.Group();
+scene.add(terrainGroup);
+const TERRAIN_LEN = 400, TERRAIN_W = 260;
+function makeTerrain() {
+  const geo = new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_LEN, 48, 48);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, Math.sin(x * 0.05) * 1.6 + Math.cos(y * 0.04) * 2.2 + Math.sin((x + y) * 0.02) * 3.0);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xdfe9ff, roughness: 0.95 }));
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+const terrainStrips = [];
+for (let i = 0; i < 2; i++) {
+  const t = makeTerrain();
+  t.position.z = -i * TERRAIN_LEN;
+  terrainGroup.add(t);
+  terrainStrips.push(t);
+}
+
+// ---------- Shared procedural textures ----------
+function canvasTexture(draw, size = 128) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const winTex = canvasTexture((ctx, s) => {
+  ctx.fillStyle = '#1b1208'; ctx.fillRect(0, 0, s, s);
+  const g = ctx.createRadialGradient(s/2, s/2, 4, s/2, s/2, s*0.7);
+  g.addColorStop(0, '#fff3b0'); g.addColorStop(0.55, '#ffc94d'); g.addColorStop(1, '#7a4b12');
+  ctx.fillStyle = g; ctx.fillRect(6, 6, s - 12, s - 12);
+  ctx.strokeStyle = '#2a1a0a'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(s/2, 6); ctx.lineTo(s/2, s-6); ctx.moveTo(6, s/2); ctx.lineTo(s-6, s/2); ctx.stroke();
+});
+const glowTex = canvasTexture((ctx, s) => {
+  const g = ctx.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,.5)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+});
+const giftTex = canvasTexture((ctx, s) => {
+  const hue = randI(0, 360);
+  ctx.fillStyle = `hsl(${hue},70%,45%)`; ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = `hsl(${(hue + 150) % 360},80%,60%)`;
+  ctx.fillRect(s/2 - 10, 0, 20, s); ctx.fillRect(0, s/2 - 10, s, 20);
+}, 64);
+const giftTextures = Array.from({ length: 6 }, () => giftTex.clone());
+giftTextures.forEach(t => { t.needsUpdate = true; });
+
+// ---------- Village (recycled house chunks) ----------
+const VILLAGE_LEN = 300;
+const villageChunks = [];
+const chimneys = [];       // active chimney targets {pos, beam, ring, house}
+const smokeEmitters = [];  // {x,y,z,speed}
+
+const brickMat = new THREE.MeshStandardMaterial({ color: 0x8a4b3a, roughness: .9 });
+const woodMats = [0x6e4a2f, 0x7d5a3c, 0x5c3d26].map(c =>
+  new THREE.MeshStandardMaterial({ color: c, roughness: .85 }));
+const snowMat = new THREE.MeshStandardMaterial({ color: 0xf2f7ff, roughness: .9 });
+const winMat  = new THREE.MeshBasicMaterial({ map: winTex });
+const lampGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffc978, transparent: true, depthWrite: false });
+
+function makePineTree(h) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, h * 0.3, 6),
+    new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 1 }));
+  trunk.position.y = h * 0.15; g.add(trunk);
+  const layers = 3;
+  for (let i = 0; i < layers; i++) {
+    const r = (0.95 - i * 0.24) * h * 0.36;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h * 0.42, 7),
+      new THREE.MeshStandardMaterial({ color: 0x1d4d2b, roughness: .9 }));
+    cone.position.y = h * (0.32 + i * 0.24);
+    cone.castShadow = true;
+    g.add(cone);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, h * 0.2, 7), snowMat);
+    tip.position.y = cone.position.y + h * 0.12;
+    g.add(tip);
+  }
+  return g;
+}
+
+function makeHouse(withChimneyTarget) {
+  const g = new THREE.Group();
+  const w = rand(5, 8), d = rand(4.5, 7), h = rand(3.2, 4.6);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMats[randI(0, 2)]);
+  body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true;
+  g.add(body);
+
+  // pitched snow roof
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, h * 0.75, 4), snowMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = h + h * 0.36;
+  roof.castShadow = true;
+  g.add(roof);
+
+  // glowing windows
+  const winGeo = new THREE.PlaneGeometry(1.1, 1.1);
+  const nWin = randI(2, 3);
+  for (let i = 0; i < nWin; i++) {
+    const win = new THREE.Mesh(winGeo, winMat);
+    win.position.set(-w/2 + (i + 1) * w/(nWin + 1), h * 0.55, d/2 + 0.02);
+    g.add(win);
+  }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.1),
+    new THREE.MeshStandardMaterial({ color: 0x3a2415 }));
+  door.position.set(0, 1.05, d/2 + 0.02);
+  g.add(door);
+
+  // chimney
+  const chimH = rand(1.6, 3.2);
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.9, chimH, 0.9), brickMat);
+  chimney.position.set(w * 0.28, h + chimH * 0.35, 0);
+  chimney.castShadow = true;
+  g.add(chimney);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 1.15), snowMat);
+  cap.position.set(w * 0.28, h + chimH * 0.35 + chimH/2 + 0.1, 0);
+  g.add(cap);
+
+  const chimneyTop = new THREE.Vector3(w * 0.28, h + chimH * 0.35 + chimH / 2, 0);
+  smokeEmitters.push({ local: chimneyTop, group: g, p: 0 });
+
+  if (withChimneyTarget) {
+    // target beam + ring highlight
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.9, 26, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.position.copy(chimneyTop).y += 13;
+    g.add(beam);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.09, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.copy(chimneyTop).y += 0.6;
+    g.add(ring);
+    chimneys.push({ mesh: g, top: chimneyTop, beam, ring, hit: false });
+  }
+  return { group: g, hasTarget: withChimneyTarget };
+}
+
+function makeLamp() {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 6),
+    new THREE.MeshStandardMaterial({ color: 0x222831 }));
+  pole.position.y = 2.2; g.add(pole);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+  bulb.position.y = 4.4; g.add(bulb);
+  const glow = new THREE.Sprite(lampGlowMat.clone());
+  glow.scale.set(3, 3, 1); glow.position.y = 4.4;
+  g.add(glow);
+  return g;
+}
+
+function buildChunk(z) {
+  const chunk = new THREE.Group();
+  chunk.position.z = z;
+  const houseCount = 4;
+  for (let i = 0; i < houseCount; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * rand(14, 34);
+    const zLocal = rand(-VILLAGE_LEN/2 + 12, VILLAGE_LEN/2 - 12);
+    const target = Math.random() < 0.75;
+    const { group, hasTarget } = makeHouse(target);
+    group.position.set(x, 0, zLocal);
+    group.rotation.y = side === -1 ? Math.PI / 2 * side * 0 + rand(-0.2, 0.2) : rand(-0.2, 0.2);
+    chunk.add(group);
+  }
+  for (let i = 0; i < 10; i++) {
+    const tree = makePineTree(rand(3.5, 7));
+    tree.position.set((Math.random() < .5 ? -1 : 1) * rand(40, 100), 0, rand(-VILLAGE_LEN/2, VILLAGE_LEN/2));
+    chunk.add(tree);
+  }
+  for (let i = 0; i < 3; i++) {
+    const lamp = makeLamp();
+    lamp.position.set((Math.random() < .5 ? -1 : 1) * rand(9, 12), 0, rand(-VILLAGE_LEN/2, VILLAGE_LEN/2));
+    chunk.add(lamp);
+  }
+  return chunk;
+}
+for (let i = 0; i < 2; i++) {
+  const c = buildChunk(-i * VILLAGE_LEN);
+  villageChunks.push(c);
+  scene.add(c);
+}
+
+// ---------- Santa's sleigh rig (procedural) ----------
+const sleigh = new THREE.Group();
+scene.add(sleigh);
+const reindeerLegs = [];
+let leadNoseGlow = null;
+{
+  const redMat  = new THREE.MeshStandardMaterial({ color: 0xc1121f, roughness: .45, metalness: .15 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: .3, metalness: .7 });
+  const brownMat= new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: .9 });
+  const whiteMat= new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: .9 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: .8 });
+
+  // --- Sleigh body: curved hull via lathe-ish extrusion of boxes ---
+  const hull = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.35, 4.2), redMat);
+  floor.position.y = 0.55; hull.add(floor);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.4), redMat);
+  back.position.set(0, 1.35, -1.9); hull.add(back);
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, 4.2), redMat);
+  sideL.position.set(-1.15, 1.0, 0); hull.add(sideL);
+  const sideR = sideL.clone(); sideR.position.x = 1.15; hull.add(sideR);
+  // curved front (nose of sleigh)
+  const nose = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.22, 10, 16, Math.PI), redMat);
+  nose.rotation.set(0, 0, 0);
+  nose.position.set(0, 0.9, 2.1); hull.add(nose);
+  // gold trim
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 4.3), goldMat);
+  trim.position.y = 1.48; hull.add(trim);
+  // glowing runners
+  const runnerMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 1.4, metalness: .8, roughness: .25 });
+  [-1.0, 1.0].forEach(x => {
+    const runner = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 8, 20, Math.PI * 0.8), runnerMat);
+    runner.rotation.y = Math.PI / 2;
+    runner.position.set(x, 0.15, 0.4);
+    hull.add(runner);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5), runnerMat);
+    strut.position.set(x, 0.45, 0); hull.add(strut);
+  });
+  hull.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  sleigh.add(hull);
+
+  // --- Sack with gift boxes ---
+  const sack = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x8d6b48, roughness: 1 }));
+  sack.scale.set(1, 1.15, 1); sack.position.set(0, 1.6, -1.5

@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Merry &amp; Bright — A Christmas Note</title>
+<meta name="description" content="A warm single-page Christmas greeting with a countdown, greeting cards, memory gallery and a client-side e-card preview." />
+<meta name="theme-color" content="#0f2d24" />
+<style>
+  /* ---------- Tokens ---------- */
+  :root{
+    --pine:#0f2d24;
+    --pine-deep:#0a1f19;
+    --cream:#f8f4ec;
+    --gold:#d4af37;
+    --crimson:#b8332a;
+    --crimson-light:#c9433a;
+    --line:rgba(212,175,55,.28);
+    --soft:rgba(248,244,236,.74);
+    --radius:18px;
+    --maxw:1120px;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  /* ---------- Reset ---------- */
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.65;
+    color:var(--cream);
+    background-color:var(--pine-deep);
+    background-image:
+      radial-gradient(1100px 560px at 8% -8%, rgba(212,175,55,.13), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(184,51,42,.17), transparent 62%),
+      radial-gradient(900px 700px at 50% 108%, rgba(212,175,55,.08), transparent 60%);
+    background-repeat:no-repeat;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body.is-locked{overflow:hidden}
+  img,svg{max-width:100%}
+  button{font-family:inherit}
+
+  :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+  .skip-link{
+    position:absolute;left:1rem;top:-120px;z-index:200;
+    background:var(--gold);color:#0a1f19;font-weight:700;
+    padding:.7rem 1rem;border-radius:0 0 12px 12px;text-decoration:none;
+    transition:top .15s ease;
+  }
+  .skip-link:focus{top:0}
+
+  .wrap{width:min(100% - 2.5rem, var(--maxw));margin-inline:auto}
+
+  .accent{color:var(--gold)}
+
+  /* ---------- Snow ---------- */
+  .snow{
+    position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  }
+  .snowflake{
+    position:absolute;top:-10vh;border-radius:50%;
+    background:#f8f4ec;
+    animation-name:fall;
+    animation-timing-function:linear;
+    animation-iteration-count:infinite;
+    will-change:transform;
+  }
+  @keyframes fall{
+    to{transform:translateY(115vh) translateX(var(--drift,0px))}
+  }
+
+  /* ---------- Header ---------- */
+  .site-header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(10,31,25,.86);
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(212,175,55,.18);
+  }
+  .site-header__inner{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:1rem;padding:.8rem 0;
+  }
+  .brand{
+    display:inline-flex;align-items:center;gap:.55rem;
+    color:var(--cream);text-decoration:none;font-family:var(--serif);
+    font-size:1.05rem;letter-spacing:.01em;white-space:nowrap;
+  }
+  .brand__mark{width:22px;height:22px;flex:none}
+  .site-nav{display:none;gap:1.5rem}
+  .site-nav a{
+    color:var(--cream);text-decoration:none;font-size:.92rem;
+    padding:.3rem .1rem;border-bottom:1px solid transparent;
+    transition:color .18s ease,border-color .18s ease;
+  }
+  .site-nav a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+  @media (min-width:780px){
+    .site-nav{display:flex}
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+    font-size:1rem;font-weight:650;letter-spacing:.01em;
+    padding:.85rem 1.5rem;border-radius:999px;
+    border:1.5px solid transparent;cursor:pointer;text-decoration:none;
+    transition:transform .18s ease,background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn--small{padding:.55rem 1.05rem;font-size:.88rem}
+  .btn--primary{
+    background:var(--crimson);color:#fff;
+    box-shadow:0 10px 24px rgba(184,51,42,.28);
+  }
+  .btn--primary:hover{background:var(--crimson-light);transform:translateY(-2px)}
+  .btn--ghost{
+    background:transparent;color:var(--cream);
+    border-color:rgba(248,244,236,.45);
+  }
+  .btn--ghost:hover{border-color:var(--gold);color:var(--gold)}
+
+  /* ---------- Sections ---------- */
+  .section{padding:clamp(3rem,9vw,6rem) 0;position:relative}
+  .section--alt{
+    background:rgba(10,31,25,.45);
+    border-top:1px solid rgba(212,175,55,.14);
+    border-bottom:1px solid rgba(212,175,55,.14);
+  }
+  .section__head{max-width:44rem;margin-bottom:clamp(1.5rem,4vw,2.5rem)}
+  .eyebrow{
+    margin:0 0 .7rem;font-size:.72rem;font-weight:700;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--gold);
+  }
+  .section__title{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(1.75rem,4.6vw,2.7rem);line-height:1.14;
+    margin:0 0 .75rem;letter-spacing:-.01em;
+  }
+  .section__sub{margin:0;color:var(--soft);max-width:38rem}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:clamp(2.5rem,8vw,5rem) 0 clamp(2rem,6vw,4rem);position:relative;z-index:1}
+  .hero__inner{
+    display:grid;gap:clamp(2rem,6vw,3rem);align-items:center;
+  }
+  @media (min-width:900px){
+    .hero__inner{grid-template-columns:1.15fr .85fr}
+  }
+  .hero__title{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(2.2rem,8vw,4rem);line-height:1.04;
+    margin:0 0 1rem;letter-spacing:-.015em;
+  }
+  .lede{
+    font-size:clamp(1rem,2.4vw,1.125rem);color:var(--soft);
+    max-width:34rem;margin:0 0 1.75rem;
+  }
+  .hero__actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1.25rem}
+  .hero__meta{font-size:.85rem;color:var(--soft);margin:0}
+  .hero__art{display:flex;justify-content:center}
+  .hero__art svg{width:min(100%,300px);height:auto;filter:drop-shadow(0 22px 44px rgba(0,0,0,.4))}
+
+  /* ---------- Countdown ---------- */
+  .countdown{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:.7rem;max-width:640px;
+  }
+  .digit{
+    background:rgba(248,244,236,.06);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:clamp(.85rem,3vw,1.3rem) .4rem;
+    text-align:center;
+  }
+  .digit__num{
+    display:block;font-family:var(--serif);
+    font-size:clamp(1.6rem,7vw,2.6rem);line-height:1.05;
+    font-variant-numeric:tabular-nums;color:var(--gold);
+  }
+  .digit__label{
+    display:block;margin-top:.35rem;
+    font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--soft);
+  }
+
+  /* ---------- Greeting card switcher ---------- */
+  .cards{display:grid;gap:1.25rem}
+  @media (min-width:900px){
+    .cards{grid-template-columns:minmax(0,250px) 1fr;align-items:start;gap:2rem}
+  }
+  .card-tabs{display:flex;flex-wrap:wrap;gap:.55rem}
+  @media (min-width:900px){
+    .card-tabs{flex-direction:column;align-items:stretch}
+  }
+  .tab{
+    font-size:.9rem;font-weight:600;text-align:center;
+    padding:.7rem 1.15rem;border-radius:999px;cursor:pointer;
+    background:rgba(248,244,236,.05);
+    border:1px solid rgba(212,175,55,.4);
+    color:var(--cream);
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+  }
+  .tab:hover{border-color:var(--gold);color:var(--gold)}
+  .tab[aria-selected="true"]{
+    background:var(--gold);color:#0a1f19;border-color:var(--gold);
+  }
+  .card-stage{min-width:0}
+  .greeting-card{
+    display:flex;flex-direction:column;justify-content:center;gap:1rem;
+    min-height:11rem;
+    background:linear-gradient(150deg,rgba(248,244,236,.10),rgba(248,244,236,.03));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:clamp(1.5rem,4vw,2.5rem);
+  }
+  .greeting-card::before{
+    content:"";width:3rem;height:2px;border-radius:2px;
+    background:var(--gold);flex:none;
+  }
+  .greeting-card__body{
+    margin:0;font-family:var(--serif);
+    font-size:clamp(1.1rem,2.6vw,1.4rem);line-height:1.5;
+  }
+  .greeting-card__sign{
+    margin:0;font-size:.9rem;color:var(--soft);
+    letter-spacing:.04em;text-transform:uppercase;
+  }
+
+  /* ---------- Memories ---------- */
+  .gallery{
+    display:grid;grid-template-columns:1fr;gap:1.15rem;
+  }
+  @media (min-width:600px){.gallery{grid-template-columns:repeat(2,1fr)}}
+  @media (min-width:1020px){.gallery{grid-template-columns:repeat(4,1fr)}}
+  .memory{
+    margin:0;overflow:hidden;
+    background:rgba(248,244,236,.05);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  .memory svg{display:block;width:100%;height:auto;aspect-ratio:4/3}
+  .memory figcaption{padding:1rem 1.1rem 1.25rem}
+  .memory h3{
+    margin:0 0 .35rem;font-family:var(--serif);
+    font-weight:600;font-size:1.1rem;
+  }
+  .memory p{margin:0;font-size:.9rem;color:var(--soft)}
+
+  .playlist{
+    margin-top:1.75rem;padding:clamp(1.25rem,3vw,2rem);
+    background:rgba(248,244,236,.05);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  .playlist h3{
+    margin:0 0 .35rem;font-family:var(--serif);
+    font-weight:600;font-size:1.25rem;
+  }
+  .playlist__note{margin:0 0 1rem;font-size:.9rem;color:var(--soft)}
+  .playlist ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
+  @media (min-width:700px){
+    .playlist ul{grid-template-columns:repeat(2,1fr);column-gap:2.5rem}
+  }
+  .playlist li{
+    display:flex;align-items:center;gap:.8rem;
+    padding:.75rem .25rem;
+    border-bottom:1px dashed rgba(212,175,55,.22);
+  }
+  .playlist li svg{flex:none;color:var(--gold)}
+
+  /* ---------- Footer ---------- */
+  .site-footer{
+    border-top:1px solid rgba(212,175,55,.18);
+    padding:clamp(2.25rem,6vw,3.25rem) 0;
+    text-align:center;
+  }
+  .site-footer__inner{
+    display:grid;gap:1.1rem;justify-items:center;
+  }
+  .site-footer p{margin:0}
+  .site-footer__fine{font-size:.82rem;color:var(--soft);max-width:30rem}
+
+  /* ---------- Modal ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:100;
+    display:grid;place-items:center;padding:1rem;
+    background:rgba(6,18,14,.74);
+    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(6px);
+  }
+  .modal[hidden]{display:none}
+  .modal__dialog{
+    position:relative;
+    width:min(100%,560px);max-height:88vh;overflow:auto;
+    background:#122f26;
+    border:1px solid rgba(212,175,55,.35);
+    border-radius:20px;
+    padding:clamp(1.35rem,4vw,2.25rem);
+    box-shadow:0 30px 80px rgba(0,0,0,.55);
+  }
+  .modal__dialog:focus{outline:none}
+  .modal__close{
+    position:absolute;top:.7rem;right:.7rem;
+    width:2.5rem;height:2.5rem;border-radius:50%;
+    display:grid;place-items:center;
+    background:rgba(248,244,236,.08);
+    border:1px solid rgba(248,244,236,.3);
+    color:var(--cream);font-size:1.35rem;line-height:1;cursor:pointer;
+    transition:background-color .18s ease,color .18s ease;
+  }
+  .modal__close:hover{background:var(--gold);color:#0a1f19;border-color:var(--gold)}
+  .modal__title{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(1.5rem,4vw,2rem);line-height:1.15;
+    margin:0 0 .6rem;
+  }
+  .modal__desc{margin:0 0 1.4rem;color:var(--soft);font-size:.95rem}
+
+  .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1rem}
+  .field label{
+    font-size:.78rem;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--soft);
+  }
+  .field input,.field textarea{
+    width:100%;font:inherit;font-size:.98rem;color:var(--cream);
+    background:rgba(248,244,236,.07);
+    border:1px solid rgba(248,244,236,.28);
+    border-radius:12px;padding:.7rem .85rem;
+    transition:border-color .18s ease,background-color .18s ease;
+  }
+  .field textarea{resize:vertical;min-height:5rem}
+  .field input::placeholder,.field textarea::placeholder{color:rgba(248,244,236,.55)}
+  .field input:focus,.field textarea:focus{
+    border-color:var(--gold);background:rgba(248,244,236,.11);
+  }
+
+  .ecard{
+    padding:1.1rem 1.2rem;margin-bottom:1.25rem;
+    border:1px solid var(--line);border-radius:14px;
+    background:linear-gradient(160deg,rgba(212,175,55,.12),rgba(184,51,42,.10));
+  }
+  .ecard__to{margin:0 0 .5rem;font-family:var(--serif);font-size:1.05rem}
+  .ecard__msg{margin:0 0 .75rem}
+  .ecard__sign{margin:0;font-style:italic;color:var(--gold)}
+
+  .modal__actions{display:flex;flex-wrap:wrap;gap:.75rem}
+  .form-status{
+    margin:1rem 0 0;min-height:1.4em;font-size:.9rem;color:var(--gold);
+  }
+
+  /* ---------- Motion (opt-in) ---------- */
+  @media (prefers-reduced-motion: no-preference){
+    .hero__art svg{animation:float 7s ease-in-out infinite}
+    @keyframes float{50%{transform:translateY(-10px)}}
+
+    .greeting-card:not([hidden]){animation:cardIn .35s ease both}
+    @keyframes cardIn{
+      from{opacity:0;transform:translateY(8px)}
+      to{opacity:1;transform:none}
+    }
+
+    .modal:not([hidden]) .modal__dialog{animation:pop .22s ease both}
+    @keyframes pop{
+      from{opacity:0;transform:translateY(10px) scale(.98)}
+      to{opacity:1;transform:none}
+    }
+  }
+
+  /* ---------- Reduced motion fallback ---------- */
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .snow{display:none}
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="snow" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="#top">
+      <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 2 4 11h3l-3 5h4v3h8v-3h4l-3-5h3z" fill="#d4af37"/>
+      </svg>
+      <span>Merry &amp; Bright</span>
+    </a>
+    <nav class="site-nav" aria-label="Section navigation">
+      <a href="#countdown">Countdown</a>
+      <a href="#cards">Greeting cards</a>
+      <a href="#memories">Memories</a>
+    </nav>
+    <button class="btn btn--small btn--primary" type="button" data-open-modal>Send a Wish</button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- 1. Hero -->
+  <section class="hero" id="top">
+    <div class="wrap hero__inner">
+      <div class="hero__copy">
+        <p class="eyebrow">25 December · a holiday note</p>
+        <h1 class="hero__title">Merry Christmas, <span class="accent">from our home to yours.</span></h1>
+        <p class="lede">
+          The tree is trimmed, the kettle is on, and there is a plate of gingerbread with your
+          name on it. Warm wishes for slow mornings, long dinners, and the people who make
+          winter feel like home.
+        </p>
+        <div class="hero__actions">
+          <button class="btn btn--primary" type="button" data-open-modal>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m3.6 7 8.4 5.9L20.4 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            Send a Wish
+          </button>
+          <a class="btn btn--ghost" href="#countdown">See the countdown</a>
+        </div>
+        <p class="hero__meta">No sign-up, no tracking — just a little seasonal cheer.</p>
+      </div>
+
+      <div class="hero__art" aria-hidden="true">
+        <svg viewBox="0 0 260 320" focusable="false">
+          <defs>
+            <radialGradient id="baubleGrad" cx="34%" cy="28%" r="78%">
+              <stop offset="0%" stop-color="#f2e5a8"/>
+              <stop offset="45%" stop-color="#d4af37"/>
+              <stop offset="100%" stop-color="#8a6a1c"/>
+            </radialGradient>
+          </defs>
+          <path d="M130 6v26" stroke="#d4af37" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <rect x="112" y="30" width="36" height="18" rx="7" fill="#b8332a"/>
+          <rect x="112" y="30" width="36" height="6" rx="3" fill="#8f241d"/>
+          <circle cx="130" cy="168" r="104" fill="url(#baubleGrad)"/>
+          <path d="M26 168a104 104 0 0 0 208 0" fill="none" stroke="rgba(248,244,236,.30)" stroke-width="2"/>
+          <ellipse cx="94" cy="128" rx="26" ry="40" fill="#f8f4ec" opacity=".36" transform="rotate(-22 94 128)"/>
+          <circle cx="84" cy="118" r="8" fill="#ffffff" opacity=".7"/>
+          <circle cx="130" cy="272" r="6" fill="#b8332a" opacity=".9"/>
+          <circle cx="86" cy="66" r="3" fill="#f8f4ec" opacity=".8"/>
+          <circle cx="182" cy="96" r="2.5" fill="#f8f4ec" opacity=".7"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2a. Countdown -->
+  <section class="section section--alt" id="countdown">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">The countdown</p>
+        <h2 class="section__title">Counting down to <span class="accent" id="countdownDate">25 December</span></h2>
+        <p class="section__sub" id="countdownNote">Every second brings the holidays a little closer.</p>
+      </div>
+
+      <div class="countdown" role="timer" aria-live="off" aria-label="Time remaining until Christmas Day">
+        <div class="digit">
+          <span class="digit__num" id="cd-days">00</span>
+          <span class="digit__label">Days</span>
+        </div>
+        <div class="digit">
+          <span class="digit__num" id="cd-hours">00</span>
+          <span class="digit__label">Hours</span>
+        </div>
+        <div class="digit">
+          <span class="digit__num" id="cd-minutes">00</span>
+          <span class="digit__label">Minutes</span>
+        </div>
+        <div class="digit">
+          <span class="digit__num" id="cd-seconds">00</span>
+          <span class="digit__label">Seconds</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2b. Greeting card switcher -->
+  <section class="section" id="cards">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Greeting cards</p>
+        <h2 class="section__title">Pick a card, <span class="accent">send a smile</span></h2>
+        <p class="section__sub">Three little notes for three different moods. Choose one, then make it your own.</p>
+      </div>
+
+      <div class="cards">
+        <div class="card-tabs" role="tablist" aria-label="Greeting card messages">
+          <button class="tab" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true" tabindex="0" type="button">Warm &amp; Cosy</button>
+          <button class="tab" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1" type="button">Bright &amp; Cheerful</button>
+          <button class="tab" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1" type="button">Quiet &amp; Reflective</button>
+        </div>
+
+        <div class="card-stage">
+          <article class="greeting-card" role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabindex="0">
+            <p class="greeting-card__body">
+              “May your cocoa be hot, your socks be woolly, and your evening end with someone
+              you love saying ‘one more biscuit won’t hurt.’”
+            </p>
+            <p class="greeting-card__sign">— Warm wishes from our kitchen table</p>
+          </article>
+
+          <article class="greeting-card" role="tabpanel" id="panel-2" aria-labelledby="tab-2" tabindex="0" hidden>
+            <p class="greeting-card__body">
+              “Sleigh bells, fairy lights, and a playlist that is far too loud for the living room.
+              Here is to a Christmas that sparkles from the first hello to the last slice of cake.”
+            </p>
+            <p class="greeting-card__sign">— Bright and cheerful, all season long</p>
+          </article>
+
+          <article class="greeting-card" role="tabpanel" id="panel-3" aria-labelledby="tab-3" tabindex="0" hidden>
+            <p class="greeting-card__body">
+              “In the middle of the noise there is a quiet moment — a candle, a window, a cup of
+              something warm. May this season give you plenty of those, and may they find you well.”
+            </p>
+            <p class="greeting-card__sign">— With peace and good company</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Memory gallery + playlist -->
+  <section class="section section--alt" id="memories">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Memories &amp; moments</p>
+        <h2 class="section__title">Small things, <span class="accent">kept close</span></h2>
+        <p class="section__sub">Placeholder captions — swap them for your own photographs and stories.</p>
+      </div>
+
+      <div class="gallery">
+        <figure class="memory">
+          <svg viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+            <rect width="400" height="300" fill="#0e2a22"/>
+            <circle cx="318" cy="70" r="32" fill="#d4af37" opacity=".85"/>
+            <path d="M0 300 Q90 214 190 246 T400 226 L400 300 Z" fill="#081914"/>
+            <g fill="#f8f4ec">
+              <circle cx="52" cy="48" r="3" opacity=".85"/>
+              <circle cx="120" cy="86" r="2.4" opacity=".7"/>
+              <circle cx="186" cy="40" r="3.2" opacity=".8"/>
+              <circle cx="240" cy="128" r="2.2" opacity=".65"/>
+              <circle cx="76" cy="150" r="2.6" opacity=".7"/>
+              <circle cx="160" cy="176" r="2" opacity=".6"/>
+              <circle cx="300" cy="170" r="2.6" opacity=".7"/>
+              <circle cx="352" cy="118" r="2.2" opacity=".6"/>
+            </g>
+          </svg>
+          <figcaption>
+            <h3>First snowfall</h3>
+            <p>The night the street went quiet and everything turned to powder.</p>
+          </figcaption>
+        </figure>
+
+        <figure class="memory">
+          <svg viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+            <rect width="400" height="300" fill="#123a30"/>
+            <rect x="70" y="40" width="260" height="200" rx="10" fill="#0e2a22" stroke="#d4af37" stroke-width="3"/>
+            <path d="M200 40v200M70 140h260" stroke="#d4af37" stroke-width="3" fill="none"/>
+            <circle cx="126" cy="96" r="18" fill="#d4af37" opacity=".45"/>
+            <circle cx="272" cy="188" r="14" fill="#b8332a" opacity=".6"/>
+            <path d="M96 240h60M244 240h60" stroke="rgba(248,244,236,.35)" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <figcaption>
+            <h3>Kitchen window</h3>
+            <p>Mulled cider steaming up the glass while the biscuits cool.</p>
+          </figcaption>
+        </figure>
+
+        <figure class="memory">
+          <svg viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+            <rect width="400" height="300" fill="#0e2a22"/>
+            <rect x="188" y="268" width="24" height="28" fill="#6b4a2a"/>
+            <path d="M200 152 90 268h220z" fill="#123a30"/>
+            <path d="M200 92 118 214h164z" fill="#17493a"/>
+            <path d="M200 34 150 140h100z" fill="#1d5a48"/>
+            <path d="M200 18l9 18h-18z" fill="#d4af37"/>
+            <circle cx="172" cy="196" r="6" fill="#b8332a"/>
+            <circle cx="228" cy="230" r="6" fill="#d4af37"/>
+            <circle cx="212" cy="128" r="5" fill="#f8f4ec" opacity=".85"/>
+          </svg>
+          <figcaption>
+            <h3>The tree</h3>
+            <p>Mismatched ornaments, one crooked star — perfectly ours.</p>
+          </figcaption>
+        </figure>
+
+        <figure class="memory">
+          <svg viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+            <rect width="400" height="300" fill="#123a30"/>
+            <rect x="40" y="196" width="320" height="14" rx="7" fill="#d4af37" opacity=".75"/>
+            <rect x="74" y="210" width="12" height="66" fill="#d4af37" opacity=".4"/>
+            <rect x="314" y="210" width="12" height="66" fill="#d4af37" opacity=".4"/>
+            <rect x="148" y="140" width="10" height="56" rx="4" fill="#f8f4ec" opacity=".9"/>
+            <ellipse cx="153" cy="130" rx="7" ry="12" fill="#d4af37"/>
+            <rect x="244" y="150" width="10" height="46" rx="4" fill="#f8f4ec" opacity=".9"/>
+            <ellipse cx="249" cy="140" rx="7" ry="12" fill="#d4af37"/>
+            <ellipse cx="100" cy="192" rx="26" ry="8" fill="#f8f4ec" opacity=".55"/>
+            <ellipse cx="300" cy="192" rx="26" ry="8" fill="#f8f4ec" opacity=".55"/>
+            <ellipse cx="200" cy="192" rx="30" ry="9" fill="#b8332a" opacity=".7"/>
+          </svg>
+          <figcaption>
+            <h3>Long table</h3>
+            <p>Every chair pulled up close — someone always brings a friend.</p>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="playlist">
+        <h3>Fireside playlist</h3>
+        <p class="playlist__note">Placeholder captions — drop in your own playlist links whenever you like.</p>
+        <ul>
+          <li>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="6.5" cy="18" r="2.5" fill="currentColor"/>
+              <circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>
+            </svg>
+            Winter Waltz
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="6.5" cy="18" r="2.5" fill="currentColor"/>
+              <circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>
+            </svg>
+            Fireside Glow
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="6.5" cy="18" r="2.5" fill="currentColor"/>
+              <circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>
+            </svg>
+            Cocoa &amp; Carols
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="6.5" cy="18" r="2.5" fill="currentColor"/>
+              <circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>
+            </svg>
+            Home for the Holidays
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap site-footer__inner">
+    <p>Made with warmth, a little gold, and rather a lot of snow.</p>
+    <button class="btn btn--primary btn--small" type="button" data-open-modal>Send a Wish</button>
+    <p class="site-footer__fine">Everything here runs in your browser. Nothing is stored, sent, or tracked.</p>
+  </div>
+</footer>
+
+<!-- 4. RSVP / e-card modal (client-side preview only) -->
+<div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc" hidden>
+  <div class="modal__dialog" role="document" tabindex="-1">
+    <button class="modal__close" type="button" aria-label="Close dialog" data-close-modal>&times;</button>
+
+    <p class="eyebrow">E-card preview</p>
+    <h2 class="modal__title" id="modalTitle">Send a Wish</h2>
+    <p class="modal__desc" id="modalDesc">
+      Write a short note and watch the card update as you type. This is a preview only —
+      nothing leaves your browser and nothing is saved.
+    </p>
+
+    <form id="wishForm" novalidate>
+      <div class="field">
+        <label for="wishFrom">From</label>
+        <input id="wishFrom" name="from" type="text" autocomplete="name" maxlength="40" placeholder="Your name" required />
+      </div>
+
+      <div class="field">
+        <label for="wishTo">To</label>
+        <input id="wishTo" name="to" type="text" maxlength="40" placeholder="Who is it for?" />
+      </div>
+
+      <div class="field">
+        <label for="wishMessage">Message</label>
+        <textarea id="wishMessage" name="message" rows="3" maxlength="240" placeholder="Warm wishes for the season…"></textarea>
+      </div>
+
+      <div class="ecard" id="ecardPreview">
+        <p class="ecard__to">Dear <span id="previewTo">friend</span>,</p>
+        <p class="ecard__msg" id="previewMsg">Warm wishes for a bright and peaceful Christmas.</p>
+        <p class="ecard__sign">— <span id="previewFrom">someone who cares</span></p>
+      </div>
+
+      <div class="modal__actions">
+        <button class="btn btn--primary" type="submit">Send wish</button>
+        <button class="btn btn--ghost" type="button" data-close-modal>Close</button>
+      </div>
+
+      <p class="form-status" id="formStatus" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------------
+     1. Snowfall (decorative, skipped for reduced motion)
+  ------------------------------------------------------------------ */
+  var snowLayer = document.querySelector('.snow');
+  if (snowLayer && !reduceMotion) {
+    var flakeCount = window.innerWidth < 640 ? 26 : 46;
+    var frag = document.createDocumentFragment();
+
+    for (var i = 0; i < flakeCount; i++) {
+      var flake = document.createElement('span');
+      var size = 3 + Math.random() * 5;
+
+      flake.className = 'snowflake';
+      flake.style.width = size.toFixed(1) + 'px';
+      flake.style.height = size.toFixed(1) + 'px';
+      flake.style.left = (Math.random() * 100).toFixed(2) + 'vw';
+      flake.style.setProperty('--drift', (Math.random() * 80 - 40).toFixed(0) + 'px');
+      flake.style.animationDuration = (9 + Math.random() * 14).toFixed(1) + 's';
+      flake.style.animationDelay = '-' + (Math.random() * 20).toFixed(1) + 's';
+      flake.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
+
+      frag.appendChild(flake);
+    }
+    snowLayer.appendChild(frag);
+  }
+
+  /* ------------------------------------------------------------------
+     2. Countdown to the next 25 December
+  ------------------------------------------------------------------ */
+  var cdDays = document.getElementById('cd-days');
+  var cdHours = document.getElementById('cd-hours');
+  var cdMinutes = document.getElementById('cd-minutes');
+  var cdSeconds = document.getElementById('cd-seconds');
+  var dateLabel = document.getElementById('countdownDate');
+  var note = document.getElementById('countdownNote');
+
+  var now = new Date();
+  var isChristmasDay = (now.getMonth() === 11 && now.getDate() === 25);
+  var target = new Date(now.getFullYear(), 11, 25, 0, 0, 0, 0);
+  if (now.getTime() >= target.getTime()) {
+    target = new Date(now.getFullYear() + 1, 11, 25, 0, 0, 0, 0);
+  }
+
+  if (dateLabel) {
+    try {
+      dateLabel.textContent = new Intl.DateTimeFormat(undefined, {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      }).format(target);
+    } catch (err) {
+      dateLabel.textContent = '25 December';
+    }
+  }
+
+  if (note) {
+    note.textContent = isChristmasDay
+      ? 'It is Christmas Day — Merry Christmas! Here is to the next one.'
+      : 'Every second brings the holidays a little closer.';
+  }
+
+  function pad(value) {
+    return String(value).padStart(2, '0');
+  }
+  function setText(el, value) {
+    if (el && el.textContent !== value) { el.textContent = value; }
+  }
+
+  var timerId = null;
+
+  function tick() {
+    var remaining = target.getTime() - Date.now();
+
+    if (remaining <= 0) {
+      setText(cdDays, '00');
+      setText(cdHours, '00');
+      setText(cdMinutes, '00');
+      setText(cdSeconds, '00');
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      return;
+    }
+
+    setText(cdDays, pad(Math.floor(remaining / 86400000)));
+    setText(cdHours, pad(Math.floor(remaining / 3600000) % 24));
+    setText(cdMinutes, pad(Math.floor(remaining / 60000) % 60));
+    setText(cdSeconds, pad(Math.floor(remaining / 1000) % 60));
+  }
+
+  tick();
+  timerId = window.setInterval(tick, 1000);
+
+  /* ------------------------------------------------------------------
+     3. Greeting card switcher (tabs)
+  ------------------------------------------------------------------ */
+  var tablist = document.querySelector('[role="tablist"]');
+
+  if (tablist) {
+    var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
+    var panels = tabs.map(function (tab) {
+      return document.getElementById(tab.getAttribute('aria-controls'));
+    });
+
+    function selectTab(index, moveFocus) {
+      tabs.forEach(function (tab, i) {
+        var selected = (i === index);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (panels[i]) { panels[i].hidden = !selected; }
+      });
+      if (moveFocus) { tabs[index].focus(); }
+    }
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { selectTab(i, false); });
+
+      tab.addEventListener('keydown', function (event) {
+        var next = null;
+
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          next = (i + 1) % tabs.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          next = (i - 1 + tabs.length) % tabs.length;
+        } else if (event.key === 'Home') {
+          next = 0;
+        } else if (event.key === 'End') {
+          next = tabs.length - 1;
+        }
+
+        if (next !== null) {
+          event.preventDefault();
+          selectTab(next, true);
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     4. Modal: open / close / Escape / focus trap
+  ------------------------------------------------------------------ */
+  var modal = document.getElementById('wishModal');
+  var openers = document.querySelectorAll('[data-open-modal]');
+  var closers = modal ? modal.querySelectorAll('[data-close-modal]') : [];
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), ' +
+                  'textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  var lastFocused = null;
+
+  function openModal(trigger) {
+    if (!modal) { return; }
+    lastFocused = trigger || document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('is-locked');
+
+    var dialog = modal.querySelector('.modal__dialog');
+    if (dialog) { dialog.focus(); }
+  }
+
+  function closeModal() {
+    if (!modal || modal.hidden) { return; }
+    modal.hidden = true;
+    document.body.classList.remove('is-locked');
+
+    if (lastFocused && typeof lastFocused.focus === 'function') {
+      lastFocused.focus();
+    }
+  }
+
+  Array.prototype.forEach.call(openers, function (btn) {
+    btn.addEventListener('click', function () { openModal(btn); });
+  });
+
+  Array.prototype.forEach.call(closers, function (btn) {
+    btn.addEventListener('click', closeModal);
+  });
+
+  if (modal) {
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal) { closeModal(); }
+    });
+
+    modal.addEventListener('keydown', function (event) {
+      if (event.key !== 'Tab' || modal.hidden) { return; }
+
+      var items = Array.prototype.slice.call(modal.querySelectorAll(FOCUSABLE))
+        .filter(function (el) { return el.offsetParent !== null; });
+
+      if (!items.length) { return; }
+
+      var first = items[0];
+      var last = items[items.length - 1];
+      var dialog = modal.querySelector('.modal__dialog');
+      var active = document.activeElement;
+
+      if (event.shiftKey && (active === first || active === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && modal && !modal.hidden) {
+      event.preventDefault();
+      closeModal();
+    }
+  });
+
+  /* ------------------------------------------------------------------
+     5. Live e-card preview + demo submit
+  ------------------------------------------------------------------ */
+  var fromInput = document.getElementById('wishFrom');
+  var toInput = document.getElementById('wishTo');
+  var msgInput = document.getElementById('wishMessage');
+  var previewTo = document.getElementById('previewTo');
+  var previewFrom = document.getElementById('previewFrom');
+  var previewMsg = document.getElementById('previewMsg');
+  var form = document.getElementById('wishForm');
+  var status = document.getElementById('formStatus');
+
+  function syncPreview() {
+    if (previewTo && toInput) {
+      previewTo.textContent = toInput.value.trim() || 'friend';
+    }
+    if (previewFrom && fromInput) {
+      previewFrom.textContent = fromInput.value.trim() || 'someone who cares';
+    }
+    if (previewMsg && msgInput) {
+      previewMsg.textContent = msgInput.value.trim() ||
+        'Warm wishes for a bright and peaceful Christmas.';
+    }
+  }
+
+  [fromInput, toInput, msgInput].forEach(function (el) {
+    if (el) { el.addEventListener('input', syncPreview); }
+  });
+  syncPreview();
+
+  if (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      if (fromInput && !fromInput.value.trim()) {
+        if (status) {
+          status.textContent = 'Add your name so the card knows who it is from.';
+        }
+        fromInput.focus();
+        return;
+      }
+
+      syncPreview();
+
+      if (status) {
+        status.textContent = 'Your card is ready, ' + fromInput.value.trim() +
+          '. This is a preview only — nothing was sent or stored.';
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

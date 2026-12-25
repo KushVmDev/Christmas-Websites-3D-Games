@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magical Christmas 2026 — Interactive WebGL Experience</title>
+<style>
+  :root {
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-border: rgba(255, 255, 255, 0.18);
+    --gold: #ffd700;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #04040a; font-family: 'Segoe UI', Roboto, Helvetica, Arial, system-ui, sans-serif; }
+  #canvas-container { position: fixed; inset: 0; z-index: 0; background: #04040a; }
+  #canvas-container canvas { display: block; width: 100%; height: 100%; }
+  #ui-layer { position: fixed; inset: 0; z-index: 100; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 24px; }
+  .hero { text-align: center; pointer-events: auto; animation: floatIn 1.2s ease-out both; }
+  .hero h1 { font-size: clamp(2rem, 9vw, 4.5rem); margin: 0 0 10px; line-height: 1.05; font-weight: 900; letter-spacing: -1px; background: linear-gradient(135deg, #ffffff 0%, #ffd700 60%, #ff8c00 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 24px rgba(255, 215, 0, 0.45)); }
+  .hero p { color: rgba(255, 255, 255, 0.9); font-size: clamp(1rem, 3vw, 1.3rem); margin: 0 0 18px; letter-spacing: 4px; text-transform: uppercase; font-weight: 600; opacity: 0; animation: fadeIn 1s 0.6s forwards; }
+  .btn { pointer-events: auto; background: var(--glass); border: 1px solid var(--glass-border); color: #ffffff; padding: 12px 24px; border-radius: 50px; font-weight: 700; cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; font-size: 0.9rem; text-decoration: none; }
+  .btn:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%); color: #1a1a1a; box-shadow: 0 0 30px rgba(255, 215, 0, 0.5); border-color: transparent; }
+  .btn.primary:hover { box-shadow: 0 0 45px rgba(255, 215, 0, 0.8); }
+  .btn-group { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .pill { position: absolute; top: 20px; left: 20px; background: var(--glass); border: 1px solid var(--glass-border); padding: 10px 16px; border-radius: 34px; color: #ffffff; font-size: 0.8rem; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.35); line-height: 1.35; }
+  .pill .time { font-weight: 800; font-size: 1.15rem; display: block; margin-top: 4px; letter-spacing: 1px; }
+  .controls { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; background: var(--glass); padding: 8px 16px; border-radius: 50px; border: 1px solid var(--glass-border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: auto; flex-wrap: wrap; justify-content: center; box-shadow: 0 8px 32px rgba(0,0,0,0.35); }
+  #toast-container { position: absolute; bottom: 130px; right: 24px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast { background: rgba(10, 10, 20, 0.85); border: 1px solid var(--glass-border); color: var(--gold); padding: 10px 16px; border-radius: 12px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 0 25px rgba(255, 215, 0, 0.15); animation: slideUp 0.4s ease-out forwards; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+  @keyframes floatIn { from { opacity: 0; transform: translateY(35px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 640px) { .pill { top: 12px; left: 12px; font-size: 0.7rem; padding: 8px 12px; } .controls { bottom: 16px; padding: 6px 12px; gap: 8px; } .btn { padding: 10px 18px; font-size: 0.8rem; } }
+</style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="ui-layer">
+    <div class="hero">
+      <h1>Happy Christmas</h1>
+      <p>December 25, 2026</p>
+      <div class="btn-group">
+        <button class="btn primary" id="wish-btn">Send a Wish / Sparkle Burst</button>
+        <button class="btn" id="audio-btn">Play Festive Chimes</button>
+      </div>
+    </div>
+    <div class="pill" id="live-pill">
+      <span id="live-date">25 December 2026</span>
+      <span class="time" id="live-time">00:00:00 IST</span>
+      <span style="font-size:0.7rem; opacity:0.8;">India • IST</span>
+    </div>
+    <div class="controls" id="controls">
+      <button class="btn" id="btn-main">Main Stage</button>
+      <button class="btn" id="btn-sleigh">Flying Sleigh</button>
+      <button class="btn" id="btn-tree">Tree Close-up</button>
+      <button class="btn" id="btn-auto">Auto-Rotate: ON</button>
+    </div>
+    <div id="toast-container"></div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    /* ============ CONFIG ============ */
+    const MAX_DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const SNOW_COUNT = 5000;
+
+    /* ============ DOM ============ */
+    const container = document.getElementById('canvas-container');
+    const liveDateEl = document.getElementById('live-date');
+    const liveTimeEl = document.getElementById('live-time');
+    const toastContainer = document.getElementById('toast-container');
+    const wishBtn = document.getElementById('wish-btn');
+    const audioBtn = document.getElementById('audio-btn');
+    const btnMain = document.getElementById('btn-main');
+    const btnSleigh = document.getElementById('btn-sleigh');
+    const btnTree = document.getElementById('btn-tree');
+    const btnAuto = document.getElementById('btn-auto');
+
+    /* ============ SCENE ============ */
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x04040a);
+    scene.fog = new THREE.FogExp2(0x04040a, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 250);
+    camera.position.set(0, 6, 18);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(MAX_DPR);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.04;
+    controls.enablePan = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 80;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.6;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.35, 0.9);
+    composer.addPass(bloomPass);
+
+    /* ============ LIGHTS ============ */
+    const ambient = new THREE.AmbientLight(0x505070, 0.55);
+    scene.add(ambient);
+
+    const moon = new THREE.DirectionalLight(0xffffff, 1.1);
+    moon.position.set(-50, 70, -30);
+    moon.castShadow = true;
+    moon.shadow.mapSize.width = 2048;
+    moon.shadow.mapSize.height = 2048;
+    moon.shadow.camera.near = 0.5;
+    moon.shadow.camera.far = 150;
+    moon.shadow.camera.left = -60;
+    moon.shadow.camera.right = 60;
+    moon.shadow.camera.top = 60;
+    moon.shadow.camera.bottom = -60;
+    scene.add(moon);
+
+    const treeLight = new THREE.PointLight(0xffee88, 4, 18);
+    scene.add(treeLight);
+
+    /* ============ HELPERS ============ */
+    function createMat(color, opts = {}) {
+      return new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.2, ...opts });
+    }
+
+    function present(scale = 1) {
+      const g = new THREE.Group();
+      const colors = [0xff4444, 0x44ff44, 0x4444ff, 0xffaa00, 0xff44ff, 0xffffff];
+      const c = colors[Math.floor(Math.random() * colors.length)];
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.3 * scale, 0.3 * scale, 0.3 * scale), createMat(c));
+      box.castShadow = true;
+      box.receiveShadow = true;
+      g.add(box);
+      const ribbonH = new THREE.Mesh(new THREE.BoxGeometry(0.3 * scale, 0.04 * scale, 0.04 * scale), createMat(0xffffff));
+      g.add(ribbonH);
+      const ribbonV = new THREE.Mesh(new THREE.BoxGeometry(0.04 * scale, 0.3 * scale, 0.04 * scale), createMat(0xffffff));
+      g.add(ribbonV);
+      const bow = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 8, 8), createMat(0xffffff));
+      bow.position.y = 0.16 * scale;
+      g.add(bow);
+      g.position.y = 0.15 * scale;
+      return g;
+    }
+
+    /* ============ SANTA ============ */
+    function createSanta(x, y, z, scale = 1) {
+      const s = new THREE.Group();
+      s.position.set(x, y, z);
+      s.scale.setScalar(scale);
+
+      const red = createMat(0xc41e3a);
+      const white = createMat(0xffffff, { roughness: 0.5 });
+      const skin = createMat(0xffdbac);
+      const black = createMat(0x111111);
+      const gold = createMat(0xffd700, { metalness: 0.7, roughness: 0.3 });
+      const cheek = createMat(0xff8a80);
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * scale, 0.35 * scale, 0.75 * scale, 16), red);
+      body.position.y = 0.04;
+      body.castShadow = body.receiveShadow = true;
+      s.add(body);
+
+      const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.37 * scale, 0.45 * scale, 0.1 * scale, 16), white);
+      trim.position.y = -0.33;
+      s.add(trim);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19 * scale, 16, 16), skin);
+      head.position.y = 0.62;
+      head.castShadow = true;
+      s.add(head);
+
+      const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.045 * scale, 8, 8), cheek);
+      cheekL.position.set(-0.14 * scale, 0.6 * scale, 0.14 * scale);
+      s.add(cheekL);
+      const cheekR = cheekL.clone();
+      cheekR.position.set(0.14 * scale, 0.6 * scale, 0.14 * scale);
+      s.add(cheekR);
+
+      const beard = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 14, 14), white);
+      beard.position.set(0, 0.52 * scale, 0.13 * scale);
+      beard.scale.set(1, 0.85, 0.7);
+      s.add(beard);
+
+      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.23 * scale, 0.58 * scale, 12), red);
+      hat.position.set(0, 0.88 * scale, 0.02);
+      hat.rotation.x = 0.12;
+      hat.castShadow = true;
+      s.add(hat);
+
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.27 * scale, 0.27 * scale, 0.07 * scale, 16), white);
+      hatBrim.position.set(0, 0.59 * scale, 0.02);
+      s.add(hatBrim);
+
+      const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.065 * scale, 12, 12), white);
+      pompom.position.set(0, 1.16 * scale, 0.08);
+      s.add(pompom);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045 * scale, 8, 8), createMat(0xff6b6b));
+      nose.position.set(0, 0.58 * scale, 0.19 * scale);
+      s.add(nose);
+
+      // arms
+      const armL = new THREE.Group();
+      const upL = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * scale, 0.05 * scale, 0.38 * scale, 10), red);
+      upL.position.y = -0.19 * scale;
+      upL.castShadow = true;
+      armL.add(upL);
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.075 * scale, 10, 10), skin);
+      handL.position.y = -0.38 * scale;
+      upL.add(handL);
+      armL.position.set(-0.34 * scale, 0.26 * scale, 0);
+      armL.rotation.z = 0.25;
+      armL.castShadow = true;
+      s.add(armL);
+
+      const armR = new THREE.Group();
+      const upR = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * scale, 0.05 * scale, 0.38 * scale, 10), red);
+      upR.position.y = -0.19 * scale;
+      upR.castShadow = true;
+      armR.add(upR);
+      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.075 * scale, 10, 10), skin);
+      handR.position.y = -0.38 * scale;
+      upR.add(handR);
+      const gift = present(0.35 * scale);
+      gift.position.y = -0.42 * scale;
+      upR.add(gift);
+      armR.position.set(0.34 * scale, 0.26 * scale, 0);
+      armR.rotation.z = -0.25;
+      armR.castShadow = true;
+      s.add(armR);
+
+      // legs & boots
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * scale, 0.115 * scale, 0.48 * scale, 12), red);
+      legL.position.set(-0.13 * scale, -0.37 * scale, 0);
+      legL.castShadow = true;
+      s.add(legL);
+      const bootL = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.18 * scale, 0.2 * scale, 12), black);
+      bootL.position.set(-0.13 * scale, -0.66 * scale, 0);
+      bootL.castShadow = true;
+      s.add(bootL);
+
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * scale, 0.115 * scale, 0.48 * scale, 12), red);
+      legR.position.set(0.13 * scale, -0.37 * scale, 0);
+      legR.castShadow = true;
+      s.add(legR);
+      const bootR = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.18 * scale, 0.2 * scale, 12), black);
+      bootR.position.set(0.13 * scale, -0.66 * scale, 0);
+      bootR.castShadow = true;
+      s.add(bootR);
+
+      // belt
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.31 * scale, 0.028 * scale, 8, 24), black);
+      belt.rotation.x = Math.PI / 2;
+      belt.position.y = -0.3 * scale;
+      s.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.13 * scale, 0.13 * scale, 0.05 * scale), gold);
+      buckle.position.set(0, -0.3 * scale, 0.315 * scale);
+      s.add(buckle);
+
+      s.userData = {
+        isSanta: true,
+        baseY: y,
+        armL, armR,
+        timeOffset: Math.random() * Math.PI * 2,
+        waving: false,
+        jumpStart: null,
+        jumpDuration: 0.6,
+        scale
+      };
+
+      s.wave = function (on) { this.userData.waving = on; };
+
+      s.jumpSpin = function () {
+        if (this.userData.jumpStart !== null) return;
+        this.userData.jumpStart = performance.now() / 1000;
+      };
+
+      s.update = function (dt, time) {
+        let jumpOff = 0;
+        if (this.userData.jumpStart !== null) {
+          const elapsed = time - this.userData.jumpStart;
+          let tt = Math.min(elapsed / this.userData.jumpDuration, 1);
+          jumpOff = Math.sin(tt * Math.PI) * 0.9 * this.userData.scale;
+          this.rotation.y += (Math.PI * 2 * dt) / this.userData.jumpDuration;
+          if (tt >= 1) {
+            this.userData.jumpStart = null;
+            this.rotation.y = 0;
+          }
+        }
+        const bounce = Math.sin(time * 2.4 + this.userData.timeOffset) * 0.035 * this.userData.scale;
+        this.position.y = this.userData.baseY + bounce + jumpOff;
+
+        if (this.userData.jumpStart === null) {
+          if (this.userData.waving) {
+            const wave = Math.sin(time * 9 + this.userData.timeOffset) * 0.9;
+            this.userData.armL.rotation.z = 0.25 + wave;
+          } else {
+            const idle = Math.sin(time * 2 + this.userData.timeOffset) * 0.12;
+            this.userData.armL.rotation.z = 0.25 + idle;
+            this.userData.armR.rotation.z = -0.25 - idle;
+          }
+        }
+      };
+
+      return s;
+    }
+
+    /* ============ TREE ============ */
+    function createTree() {
+      const g = new THREE.Group();
+      g.position.set(0, 0, 0);
+
+      const darkGreen = createMat(0x14532d);
+      const lightGreen = createMat(0x2d6a4f);
+      const snowMat = createMat(0xffffff);
+      const ornamentMats = [0xff0000, 0x00ff00, 0xffd700, 0xff00ff, 0x00ffff, 0xffaa00].map(c => createMat(c, { emissive: c, emissiveIntensity: 2 }));
+
+      for (let i = 0; i < 6; i++) {
+        const h = 1.5 - i * 0.22;
+        const r = 0.85 - i * 0.14;
+        const tier = new THREE.Mesh(new THREE.ConeGeometry(r, h, 12), i % 2 === 0 ? darkGreen : lightGreen);
+        tier.position.y = i * 0.72 + h / 2;
+        tier.castShadow = tier.receiveShadow = true;
+        g.add(tier);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 1.08, 0.14, 12), snowMat);
+        cap.position.y = i * 0.72 + h + 0.07;
+        g.add(cap);
+      }
+
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.1, 12), createMat(0x5d4037));
+      trunk.position.y = 0.55;
+      trunk.castShadow = trunk.receiveShadow = true;
+      g.add(trunk);
+
+      g.userData.ornaments = [];
+      for (let i = 0; i < 45; i++) {
+        const tierIdx = Math.floor(Math.random() * 6);
+        const h = 1.5 - tierIdx * 0.22;
+        const r = 0.85 - tierIdx * 0.14;
+        const tierHeight = tierIdx * 0.72 + h / 2;
+        const ang = Math.random() * Math.PI * 2;
+        const hh = 0.25 + Math.random() * (h - 0.5);
+        const rad = r * (hh / h);
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.055 + Math.random() * 0.035, 8, 8), ornamentMats[Math.floor(Math.random() * ornamentMats.length)]);
+        orb.position.set(rad * Math.cos(ang), tierIdx * 0.72 + hh, rad * Math.sin(ang));
+        orb.castShadow = true;
+        orb.userData.base = 1.5 + Math.random() * 1.5;
+        orb.userData.off = Math.random() * Math.PI * 2;
+        g.add(orb);
+        g.userData.ornaments.push(orb);
+      }
+
+      // tinsel spiral
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.55, 1.1, 0),
+        new THREE.Vector3(0.55, 1.7, 0.35),
+        new THREE.Vector3(-0.55, 2.3, -0.35),
+        new THREE.Vector3(0.55, 2.9, 0.35),
+        new THREE.Vector3(-0.4, 3.5, 0),
+        new THREE.Vector3(0.4, 4.1, -0.2)
+      ]);
+      const tinselPts = curve.getPoints(70);
+      const tinselMat = createMat(0xffd700, { emissive: 0xffd700, emissiveIntensity: 1.5, roughness: 0.1, metalness: 0.6 });
+      tinselPts.forEach((p, i) => {
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 6), tinselMat);
+        t.position.copy(p);
+        const next = tinselPts[Math.min(i + 1, tinselPts.length - 1)];
+        t.lookAt(next);
+        t.rotateX(Math.PI / 2);
+        g.add(t);
+      });
+
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), createMat(0xffd700, { emissive: 0xffd700, emissiveIntensity: 6 }));
+      star.position.y = 4.95;
+      star.castShadow = true;
+      g.add(star);
+      g.userData.star = star;
+
+      const starLight = new THREE.PointLight(0xffee88, 5, 14);
+      starLight.position.copy(star.position);
+      g.add(starLight);
+      g.userData.treeLight = starLight;
+
+      return g;
+    }
+
+    /* ============ ENVIRONMENT ============ */
+    function createGround() {
+      const geo = new THREE.PlaneGeometry(220, 220, 60, 60);
+      const mat = createMat(0xeef4f8);
+      const ground = new THREE.Mesh(geo, mat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const h = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 0.6 + Math.sin(x * 0.2 + z * 0.1) * 0.2;
+        pos.setY(i, h);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      scene.add(ground);
+      return ground;
+    }
+
+    function createPath() {
+      const path = new THREE.Mesh(new THREE.PlaneGeometry(5, 70), createMat(0xb0b0b0, { roughness: 1 }));
+      path.rotation.x = -Math.PI / 2;
+      path.position.set(0, 0.02, -12);
+      path.receiveShadow = true;
+      scene.add(path);
+      return path;
+    }
+
+    function createHill(x, z, s = 1) {
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(12, 20, 20), createMat(0xeef4f8));
+      hill.position.set(x, -2 * s, z);
+      hill.scale.set(1.2 * s, 0.35 * s, 1.2 * s);
+      hill.receiveShadow = true;
+      scene.add(hill);
+      return hill;
+    }
+
+    function createPine(x, z, s = 1) {
+      const g = new THREE.Group();
+      const mat = createMat(0x1b4332);
+      const snowMat = createMat(0xffffff);
+      for (let i = 0; i < 4; i++) {
+        const h = 1.0 - i * 0.2;
+        const r = 0.6 - i * 0.1;
+        const tier = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * s, 8), mat);
+        tier.position.y = i * 0.5 * s + h * s / 2;
+        tier.castShadow = true;
+        g.add(tier);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 1.1 * s, 0.09 * s, 8), snowMat);
+        cap.position.y = i * 0.5 * s + h * s + 0.045 * s;
+        g.add(cap);
+      }
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.14 * s, 0.5 * s, 8), createMat(0x5d4037));
+      trunk.position.y = 0.25 * s;
+      trunk.castShadow = true;
+      g.add(trunk);
+      g.position.set(x, 0, z);
+      scene.add(g);
+      return g;
+    }
+
+    function createCabin(x, z) {
+      const g = new THREE.Group();
+      const wall = createMat(0x8d6e63);
+      const roof = createMat(0x3e2723);
+      const glow = createMat(0xffee88, { emissive: 0xffee88, emissiveIntensity: 3 });
+
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), wall);
+      walls.position.y = 1.2;
+      walls.castShadow = walls.receiveShadow = true;
+      g.add(walls);
+
+      const r = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.5, 4), roof);
+      r.position.y = 2.55;
+      r.rotation.y = Math.PI / 4;
+      r.castShadow = true;
+      g.add(r);
+
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.12), createMat(0x5d4037));
+      door.position.set(0, 0.62, 1.21);
+      g.add(door);
+
+      const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), glow);
+      wL.position.set(-0.88, 1.45, 1.21);
+      g.add(wL);
+      const wR = wL.clone();
+      wR.position.set(0.88, 1.45, 1.21);
+      g.add(wR);
+
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 8), createMat(0x5d4037));
+      chimney.position.set(0.75, 2.75, 0);
+      g.add(chimney);
+
+      const light = new THREE.PointLight(0xffd700, 2, 10);
+      light.position.set(0, 1.1, 0);
+      g.add(light);
+
+      g.position.set(x, 0, z);
+      scene.add(g);
+      return g;
+    }
+
+    /* ============ SLEIGH & REINDEER ============ */
+    function createSleigh() {
+      const g = new THREE.Group();
+      const gold = createMat(0xffd700, { emissive: 0xffd700, emissiveIntensity: 1, metalness: 0.8, roughness: 0.2 });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.6, 1.3), gold);
+      base.position.y = 0.32;
+      base.castShadow = base.receiveShadow = true;
+      g.add(base);
+
+      for (let i = -1; i <= 1; i += 2) {
+        const run = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.8, 12), gold);
+        run.rotation.z = Math.PI / 2;
+        run.position.set(i * 1.05, 0, 0.45);
+        run.castShadow = true;
+        g.add(run);
+      }
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 0.35), gold);
+      back.position.set(0, 0.85, -0.6);
+      back.castShadow = true;
+      g.add(back);
+
+      const sack = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), createMat(0xc41e3a));
+      sack.position.set(0, 0.85, 0.65);
+      sack.scale.set(1, 1.25, 0.85);
+      sack.castShadow = true;
+      g.add(sack);
+
+      const light = new THREE.PointLight(0xffd700, 3, 12);
+      light.position.set(0, 0.4, 0);
+      g.add(light);
+      g.userData.light = light;
+
+      return g;
+    }
+
+    function createReindeer(x, y, z, parent) {
+      const g = new THREE.Group();
+      const brown = createMat(0x8d6e63);
+      const dark = createMat(0x5d4037);
+      const redNose = createMat(0xff4444, { emissive: 0xff4444, emissiveIntensity: 3 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), brown);
+      body.scale.set(1, 0.55, 0.85);
+      body.position.y = 0.45;
+      body.castShadow = true;
+      g.add(body);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.09, 0.55, 10), brown);
+      neck.position.set(0.62, 0.85, 0);
+      neck.rotation.z = -0.45;
+      neck.castShadow = true;
+      g.add(neck);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), brown);
+      head.position.set(1.05, 1.0, 0);
+      head.castShadow = true;
+      g.add(head);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), redNose);
+      nose.position.set(1.28, 0.9, 0.18);
+      g.add(nose);
+
+      for (let i = -1; i <= 1; i += 2) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.06, 0.52, 8), dark);
+        leg.position.set(i * 0.22, 0, 0.1);
+        leg.rotation.x = 0.35;
+        leg.castShadow = true;
+        g.add(leg);
+        const leg2 = leg.clone();
+        leg2.position.set(i * 0.22 + 0.5, 0, 0.1);
+        g.add(leg2);
+      }
+
+      const antler = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 6), dark);
+      antler.position.set(0.9, 1.15, -0.12);
+      antler.rotation.x = -0.5;
+      antler.rotation.z = 0.35;
+      g.add(antler);
+      const antler2 = antler.clone();
+      antler2.position.set(0.9, 1.15, 0.12);
+      antler2.rotation.z = -0.35;
+      g.add(antler2);
+
+      g.position.set(x, y, z);
+      if (parent) parent.add(g);
+      else scene.add(g);
+      return g;
+    }
+
+    /* ============ SNOW ============ */
+    function createSnow() {
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(SNOW_COUNT * 3);
+      const speeds = new Float32Array(SNOW_COUNT);
+      const offsets = new Float32Array(SNOW_COUNT);
+
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 220;
+        positions[i * 3 + 1] = Math.random() * 70;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 220;
+        speeds[i] = Math.random() * 1.2 + 0.4;
+        offsets[i] = Math.random() * Math.PI * 2;
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('speed', new THREE.BufferAttribute(speeds, 1));
+      geo.setAttribute('offset', new THREE.BufferAttribute(offsets, 1));
+
+      const mat = new THREE.PointsMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, sizeAttenuation: true });
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      return { geo, points, speeds, offsets };
+    }
+
+    /* ============ STAR FIELD ============ */
+    function createStarField() {
+      const geo = new THREE.BufferGeometry();
+      const pos = [];
+      for (let i = 0; i < 500; i++) {
+        pos.push((Math.random() - 0.5) * 300, (Math.random() - 0.5) * 100 + 50, (Math.random() - 0.5) * 300);
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.18, transparent: true, opacity: 0.7 });
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      return points;
+    }
+
+    /* ============ STAR BURST ============ */
+    const starBursts = [];
+    function createStarBurst(origin) {
+      const group = new THREE.Group();
+      const count = 45;
+      for (let i = 0; i < count; i++) {
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), createMat(0xffd700, { emissive: 0xffd700 }));
+        const dir = new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).normalize();
+        star.position.copy(origin);
+        star.userData = {
+          velocity: dir.multiplyScalar(Math.random() * 0.35 + 0.12),
+          life: 1.0,
+          decay: Math.random() * 0.015 + 0.008
+        };
+        group.add(star);
+      }
+      scene.add(group);
+      starBursts.push({ group, t: 0 });
+    }
+
+    function updateStarBursts(dt) {
+      for (let i = starBursts.length - 1; i >= 0; i--) {
+        const b = starBursts[i];
+        b.t += dt;
+        let alive = false;
+        for (const star of b.group.children) {
+          star.position.add(star.userData.velocity);
+          star.userData.velocity.y -= 0.01;
+          star.userData.life -= dt * 1.4 + star.userData.decay;
+          star.scale.setScalar(Math.max(0, star.userData.life));
+          star.material.opacity = Math.max(0, star.userData.life);
+          if (star.userData.life > 0) alive = true;
+        }
+        if (!alive || b.t > 2.5) {
+          scene.remove(b.group);
+          starBursts.splice(i, 1);
+        }
+      }
+    }
+
+    /* ============ AUDIO ============ */
+    let audioCtx;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    function playNote(freq, duration, when) {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + when;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + duration + 0.05);
+    }
+    function playJingleBells() {
+      initAudio();
+      const melody = [
+        { f: 659.25, d: 0.3 }, { f: 659.25, d: 0.3 }, { f: 659.25, d: 0.6 },
+        { f: 659.25, d: 0.3 }, { f: 659.25, d: 0.3 }, { f: 659.25, d: 0.6 },
+        { f: 659.25, d: 0.3 }, { f: 783.99, d: 0.3 }, { f: 523.25, d: 0.3 }, { f: 587.33, d: 0.3 }, { f: 659.25, d: 0.8 },
+        { f: 698.46, d: 0.3 }, { f: 698.46, d: 0.3 }, { f: 698.46, d: 0.3 }, { f: 698.46, d: 0.3 },
+        { f: 659.25, d: 0.3 }, { f: 659.25, d: 0.3 }, { f: 659.25, d: 0.3 },
+        { f: 659.25, d: 0.3 }, { f: 587.33, d: 0.3 }, { f: 587.33, d: 0.3 }, { f: 659.25, d: 0.3 }, { f: 587.33, d: 0.3 }, { f: 523.25, d: 0.8 }
+      ];
+      let delay = 0;
+      melody.forEach((n) => {
+        playNote(n.f, n.d, delay);
+        delay += n.d * 0.88;
+      });
+    }
+
+    /* ============ UI / INTERACTION ============ */
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      toastContainer.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function updateLiveInfo() {
+      const now = new Date();
+      const ist = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
+      liveDateEl.textContent = ist.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      liveTimeEl.textContent = ist.toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' IST';
+    }
+    updateLiveInfo();
+    setInterval(updateLiveInfo, 1000);
+
+    let autoRotate = true;
+    btnAuto.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      controls.autoRotate = autoRotate;
+      btnAuto.textContent = 'Auto-Rotate: ' + (autoRotate ? 'ON' : 'OFF');
+    });
+
+    function gotoPreset(name) {
+      const presets = {
+        main: { pos: [0, 6, 18], look: [0, 2, 0] },
+        sleigh: { pos: [0, 38, -14], look: [0, 30, 0] },
+        tree: { pos: [5, 5, 9], look: [0, 2.5, 0] }
+      };
+      const p = presets[name];
+      if (!p) return;
+      controls.target.set(...p.look);
+      camera.position.set(...p.pos);
+      controls.update();
+    }
+
+    btnMain.addEventListener('click', () => gotoPreset('main'));
+    btnSleigh.addEventListener('click', () => gotoPreset('sleigh'));
+    btnTree.addEventListener('click', () => gotoPreset('tree'));
+
+    wishBtn.addEventListener('click', () => {
+      createStarBurst(tree.position.clone());
+      showToast('Your wish has been sent to the North Pole! ✨');
+    });
+
+    audioBtn.addEventListener('click', async () => {
+      initAudio();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      playJingleBells();
+      audioBtn.textContent = 'Chimes Playing...';
+      audioBtn.disabled = true;
+      setTimeout(() => { audioBtn.textContent = 'Play Festive Chimes'; audioBtn.disabled = false; }, 14000);
+    });
+
+    /* ============ BUILD WORLD ============ */
+    createGround();
+    createPath();
+    createHill(-40, 40, 1.2);
+    createHill(40, 45, 1.0);
+    createHill(-20, 60, 0.9);
+    createHill(30, 70, 1.1);
+
+    createPine(-15, 0, 1);
+    createPine(15, -5, 0.9);
+    createPine(-25, -12, 0.8);
+    createPine(28, -18, 0.85);
+
+    createCabin(-22, 32);
+    createCabin(24, 40);
+    createCabin(0, 55);
+
+    const tree = createTree();
+    scene.add(tree);
+    treeLight.position.copy(tree.position).add(new THREE.Vector3(0, 3, 0));
+
+    for (let i = 0; i < 7; i++) {
+      const p = present();
+      const ang = (i / 7) * Math.PI * 2;
+      const r = 1.1 + Math.random() * 0.7;
+      p.position.set(Math.cos(ang) * r, 0.18, Math.sin(ang) * r);
+      p.rotation.y = Math.random() * Math.PI;
+      scene.add(p);
+    }
+
+    const santaList = [];
+    const s1 = createSanta(-3.5, 0, 2, 1);
+    s1.wave(true);
+    scene.add(s1);
+    santaList.push(s1);
+
+    const s2 = createSanta(3.2, 0, -1.5, 0.9);
+    scene.add(s2);
+    santaList.push(s2);
+
+    const s3 = createSanta(-1, 0, -4, 0.85);
+    scene.add(s3);
+    santaList.push(s3);
+
+    const sleigh = createSleigh();
+    sleigh.position.set(-55, 30, 2);
+    const santaFly = createSanta(0, 0.7, 0, 0.55);
+    santaFly.wave(true);
+    sleigh.add(santaFly);
+    createReindeer(-2.2, 0, -0.8, sleigh);
+    createReindeer(2.2, 0, -0.8, sleigh);
+    scene.add(sleigh);
+
+    const snow = createSnow();
+    const skyStars = createStarField();
+
+    /* ============ RAYCASTING ============ */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(santaList, true);
+      if (hits.length) {
+        let root = hits[0].object;
+        while (root.parent && !root.userData.isSanta) root = root.parent;
+        if (root.userData.isSanta) {
+          root.jumpSpin();
+          createStarBurst(root.position.clone());
+          showToast('Ho Ho Ho! Merry Christmas! 🎅');
+        }
+      }
+    });
+
+    /* ============ RESIZE ============ */
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(MAX_DPR);
+      composer.setSize(w, h);
+      if (bloomPass.resolution) bloomPass.resolution.set(w, h);
+    });
+
+    /* ============ ANIMATE ============ */
+    let last = performance.now();
+    let time = 0;
+    let sleighT = -0.4;
+
+    function animate(t) {
+      const dt = Math.min((t - last) / 1000, 0.1);
+      last = t;
+      time += dt;
+
+      santaList.forEach((s) => s.update(dt, time));
+      santaFly.update(dt, time);
+
+      // sleigh flight arc
+      sleighT += dt * 0.18;
+      if (sleighT > 1.1) sleighT = -0.5;
+      const sx = -60 + sleighT * 130;
+      const sy = 30 + Math.sin(sleighT * Math.PI) * 12;
+      const sz = Math.sin(sleighT * 3) * 6;
+      sleigh.position.set(sx, sy, sz);
+      sleigh.rotation.z = Math.cos(sleighT * Math.PI) * 0.08;
+      sleigh.userData.light.intensity = 2.5 + Math.sin(time * 6) * 1.2;
+
+      // snow
+      const pos = snow.geo.attributes.position;
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        let y = pos.getY(i) - snow.speeds[i] * dt * 10;
+        let x = pos.getX(i) + Math.sin(time * 2 + snow.offsets[i]) * 0.5 * dt;
+        if (y < -2) {
+          y = 65;
+          x = (Math.random() - 0.5) * 220;
+          pos.setZ(i, (Math.random() - 0.5) * 220);
+        }
+        pos.setY(i, y);
+        pos.setX(i, x);
+      }
+      pos.needsUpdate = true;
+
+      // ornaments twinkle
+      if (tree.userData.ornaments) {
+        tree.userData.ornaments.forEach((o) => {
+          o.material.emissiveIntensity = o.userData.base * (0.35 + 0.65 * Math.sin(time * 4 + o.userData.off));
+        });
+      }
+
+      if (tree.userData.star) {
+        tree.userData.star.rotation.y += dt * 0.7;
+        tree.userData.star.rotation.z += dt * 0.4;
+      }
+
+      updateStarBursts(dt);
+
+      controls.update();
+      composer.render();
+      requestAnimationFrame(animate);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

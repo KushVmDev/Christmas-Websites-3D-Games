@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy Christmas — December 25, 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  html, body {margin:0; height:100%; overflow:hidden; font-family: 'Segoe UI', sans-serif; background:#0a0e2f;}
+  #canvas {display:block; width:100%; height:100%;}
+  .overlay{
+    position:absolute; top:20px; left:20px; right:20px;
+    display:flex; flex-direction:column; align-items:center;
+    pointer-events:none;
+  }
+  .banner{
+    backdrop-filter:blur(12px);
+    background:rgba(255,255,255,0.08);
+    border-radius:12px;
+    padding:12px 24px;
+    color:#fff;
+    font-size:2rem;
+    text-shadow:0 0 8px #ffd700;
+    animation:fadeIn 1.5s ease-out;
+    pointer-events:auto;
+  }
+  .btn{
+    margin-top:12px;
+    padding:8px 16px;
+    border:none;
+    border-radius:8px;
+    background:rgba(255,255,255,0.12);
+    color:#fff;
+    font-size:1rem;
+    cursor:pointer;
+    backdrop-filter:blur(8px);
+    transition:background .3s;
+    pointer-events:auto;
+  }
+  .btn:hover{background:rgba(255,255,255,0.2);}
+  .info{
+    position:absolute; top:20px; right:20px;
+    backdrop-filter:blur(12px);
+    background:rgba(0,0,0,0.4);
+    color:#fff;
+    padding:6px 12px;
+    border-radius:8px;
+    font-size:0.9rem;
+    pointer-events:none;
+  }
+  @keyframes fadeIn{from{opacity:0; transform:translateY(-20px);} to{opacity:1; transform:none;}}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.158.0",
+    "three/examples/jsm/controls/OrbitControls.js": "https://esm.sh/three@0.158.0/examples/jsm/controls/OrbitControls.js",
+    "three/examples/jsm/postprocessing/EffectComposer.js": "https://esm.sh/three@0.158.0/examples/jsm/postprocessing/EffectComposer.js",
+    "three/examples/jsm/postprocessing/RenderPass.js": "https://esm.sh/three@0.158.0/examples/jsm/postprocessing/RenderPass.js",
+    "three/examples/jsm/postprocessing/UnrealBloomPass.js": "https://esm.sh/three@0.158.0/examples/jsm/postprocessing/UnrealBloomPass.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+let scene, camera, renderer, composer, clock;
+let mixers = [];
+let santaGroup = new THREE.Group();
+let snowParticles;
+let bloomPass;
+
+init();
+animate();
+
+function init(){
+  // Scene & Camera
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0a0e2f, 0.015);
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 2000);
+  camera.position.set(0,15,30);
+
+  // Renderer
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+  renderer.setClearColor(0x0a0e2f);
+
+  // Controls
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.minDistance = 15;
+  controls.maxDistance = 80;
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0x404080, 0.6);
+  scene.add(ambient);
+  const moon = new THREE.DirectionalLight(0x8899ff, 0.6);
+  moon.position.set(-30,40,20);
+  scene.add(moon);
+
+  // Ground
+  const groundGeo = new THREE.PlaneGeometry(400,400,64,64);
+  groundGeo.rotateX(-Math.PI/2);
+  const groundMat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.9, metalness:0});
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Snowy hills (simple displaced plane)
+  const hillGeo = new THREE.PlaneGeometry(200,200,64,64);
+  hillGeo.rotateX(-Math.PI/2);
+  const pos = hillGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const y = pos.getY(i);
+    const x = pos.getX(i);
+    const z = Math.random()*2;
+    pos.setY(i, Math.sin(x*0.03)*2 + Math.cos(y*0.03)*2 + z);
+  }
+  hillGeo.computeVertexNormals();
+  const hillMat = new THREE.MeshStandardMaterial({color:0xe8f5ff});
+  const hill = new THREE.Mesh(hillGeo, hillMat);
+  hill.position.y = 0.01;
+  scene.add(hill);
+
+  // Tree
+  createTree();
+
+  // Santas
+  createSantas();
+
+  // Snow particle system
+  createSnow();
+
+  // Post‑processing
+  const renderPass = new RenderPass(scene, camera);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.8, 0.4, 0.85);
+  composer = new EffectComposer(renderer);
+  composer.addPass(renderPass);
+  composer.addPass(bloomPass);
+
+  // UI overlay
+  createOverlay();
+
+  // Resize handling
+  window.addEventListener('resize', onWindowResize);
+  // Raycast interaction
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  // Clock
+  clock = new THREE.Clock();
+}
+
+// Tree creation (low‑poly pine with emissive ornaments)
+function createTree(){
+  const trunkGeo = new THREE.CylinderGeometry(0.8,0.8,4,8);
+  const trunkMat = new THREE.MeshStandardMaterial({color:0x663300});
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.position.y = 2;
+  const foliage = new THREE.Group();
+  const levels = 4;
+  for(let i=0;i<levels;i++){
+    const coneGeo = new THREE.ConeGeometry(5-i*0.8,6,8);
+    const coneMat = new THREE.MeshStandardMaterial({color:0x0b5e0b});
+    const cone = new THREE.Mesh(coneGeo, coneMat);
+    cone.position.y = 4 + i*4;
+    foliage.add(cone);
+  }
+  const tree = new THREE.Group();
+  tree.add(trunk, foliage);
+  tree.position.set(0,0,-15);
+  scene.add(tree);
+
+  // Star
+  const starGeo = new THREE.TetrahedronGeometry(1.2);
+  const starMat = new THREE.MeshStandardMaterial({emissive:0xffd700, emissiveIntensity:2});
+  const star = new THREE.Mesh(starGeo, starMat);
+  star.position.y = 4 + levels*4;
+  tree.add(star);
+  // Point light at star
+  const starLight = new THREE.PointLight(0xffd700,1,30);
+  starLight.position.copy(star.position);
+  scene.add(starLight);
+}
+
+// Santa creation (simple low‑poly)
+function createSantas(){
+  const santaColors = {body:0xd40000, hat:0xd40000, trim:0xffffff, belt:#000000, buckle:#ffd700};
+  function santaMesh(){
+    const group = new THREE.Group();
+
+    // Body
+    const torsoGeo = new THREE.CylinderGeometry(1.2,1,4,8);
+    const torsoMat = new THREE.MeshStandardMaterial({color:santaColors.body});
+    const torso = new THREE.Mesh(torsoGeo, torsoMat);
+    torso.position.y = 2;
+    group.add(torso);
+
+    // Head
+    const headGeo = new THREE.SphereGeometry(1,12,12);
+    const headMat = new THREE.MeshStandardMaterial({color:0xf5d6b3});
+    const head = new THREE.Mesh(headGeo, headMat);
+    head.position.y = 5;
+    group.add(head);
+
+    // Hat
+    const hatGeo = new THREE.ConeGeometry(1.2,3,8);
+    const hatMat = new THREE.MeshStandardMaterial({color:santaColors.hat});
+    const hat = new THREE.Mesh(hatGeo, hatMat);
+    hat.position.y = 6.8;
+    group.add(hat);
+    const brimGeo = new THREE.CylinderGeometry(1.5,1.5,0.3,8);
+    const brim = new THREE.Mesh(brimGeo, hatMat);
+    brim.position.y = 5.5;
+    group.add(brim);
+    const pomGeo = new THREE.SphereGeometry(0.3,8,8);
+    const pom = new THREE.Mesh(pomGeo, new THREE.MeshStandardMaterial({color:santaColors.trim}));
+    pom.position.y = 7.5;
+    group.add(pom);
+
+    // Belt
+    const beltGeo = new THREE.TorusGeometry(1.2,0.2,8,16);
+    const beltMat = new THREE.MeshStandardMaterial({color:santaColors.belt});
+    const belt = new THREE.Mesh(beltGeo, beltMat);
+    belt.rotation.x = Math.PI/2;
+    belt.position.y = 2.8;
+    group.add(belt);
+    const buckleGeo = new THREE.BoxGeometry(0.6,0.3,0.2);
+    const buckle = new THREE.Mesh(buckleGeo, new THREE.MeshStandardMaterial({color:santaColors.buckle}));
+    buckle.position.y = 2.8;
+    group.add(buckle);
+
+    // Arms
+    const armGeo = new THREE.CylinderGeometry(0.2,0.2,2,8);
+    const armMat = new THREE.MeshStandardMaterial({color:santaColors.body});
+    const leftArm = new THREE.Mesh(armGeo, armMat);
+    leftArm.position.set(-1.5,3.5,0);
+    leftArm.rotation.z = Math.PI/4;
+    group.add(leftArm);
+    const rightArm = leftArm.clone();
+    rightArm.position.x = 1.5;
+    rightArm.rotation.z = -Math.PI/4;
+    group.add(rightArm);
+
+    // Legs
+    const legGeo = new THREE.CylinderGeometry(0.25,0.25,2.5,8);
+    const leftLeg = new THREE.Mesh(legGeo, armMat);
+    leftLeg.position.set(-0.5,0.7,0);
+    const rightLeg = leftLeg.clone();
+    rightLeg.position.x = 0.5;
+    group.add(leftLeg,rightLeg);
+
+    return group;
+  }
+
+  // Main Santa
+  const mainSanta = santaMesh();
+  mainSanta.position.set(-5,0,-12);
+  mainSanta.userData = {type:'main'};
+  santaGroup.add(mainSanta);
+
+  // Secondary Santas (static poses)
+  const santa2 = santaMesh();
+  santa2.position.set(3,0,-10);
+  santa2.scale.set(0.8,0.8,0.8);
+  santaGroup.add(santa2);
+
+  const santa3 = santaMesh();
+  santa3.position.set(0,0,-8);
+  santa3.scale.set(0.75,0.75,0.75);
+  santaGroup.add(santa3);
+
+  // Flying sleigh
+  const sleigh = new THREE.Group();
+  const baseGeo = new THREE.BoxGeometry(4,0.5,2);
+  const baseMat = new THREE.MeshStandardMaterial({color:0xdaa520});
+  const base = new THREE.Mesh(baseGeo, baseMat);
+  base.position.y = 1;
+  sleigh.add(base);
+  // Simple reindeers (cones)
+  for(let i=0;i<4;i++){
+    const reindeer = new THREE.ConeGeometry(0.3,1,6);
+    const rd = new THREE.Mesh(reindeer, new THREE.MeshStandardMaterial({color:0x8b4513}));
+    rd.position.set(-1.5 + i*1,2,0);
+    sleightAdd(rd);
+  }
+  function sleightAdd(obj){sleigh.add(obj);}
+  sleightAdd(santaMesh());
+  sleightAdd(santaMesh()); // passenger
+  sleigh.scale.set(0.9,0.9,0.9);
+  santaGroup.add(sleigh);
+  // set path animation params
+  sleigh.userData = {pathTime:0};
+
+  scene.add(santaGroup);
+}
+
+// Snow particles
+function createSnow(){
+  const count = 2000;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count*3);
+  const velocities = new Float32Array(count);
+  for(let i=0;i<count;i++){
+    positions[i*3] = (Math.random()-0.5)*200;
+    positions[i*3+1] = Math.random()*50;
+    positions[i*3+2] = (Math.random()-0.5)*200;
+    velocities[i] = 0.1 + Math.random()*0.3;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions,'float'));
+  const material = new THREE.PointsMaterial({color:0xffffff,size:0.5,transparent:true,opacity:0.8});
+  snowParticles = new THREE.Points(geometry, material);
+  scene.add(snowParticles);
+  snowParticles.userData = {vel:velocities};
+}
+
+// Overlay UI
+function createOverlay(){
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  document.body.appendChild(overlay);
+
+  const banner = document.createElement('div');
+  banner.className='banner';
+  banner.textContent='Happy Christmas — December 25, 2026';
+  overlay.appendChild(banner);
+
+  const btn = document.createElement('button');
+  btn.className='btn';
+  btn.textContent='Send a Wish ✨';
+  btn.onclick = () => triggerFireworks();
+  overlay.appendChild(btn);
+
+  const info = document.createElement('div');
+  info.className='info';
+  document.body.appendChild(info);
+  updateInfo(info);
+  setInterval(()=>updateInfo(info),1000);
+}
+
+// Info widget
+function updateInfo(elem){
+  const now = new Date();
+  const options = {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false};
+  elem.textContent = `${now.toLocaleDateString('en-GB')} ${now.toLocaleTimeString('en-GB',options)} IST`;
+}
+
+// Fireworks (simple particle burst)
+function triggerFireworks(){
+  const particles = new THREE.Group();
+  const count = 150;
+  const geom = new THREE.SphereGeometry(0.1,6,6);
+  const mat = new THREE.MeshStandardMaterial({color:0xffd700, emissive:0xffd700, emissiveIntensity:1});
+  for(let i=0;i<count;i++){
+    const p = new THREE.Mesh(geom, mat);
+    p.position.copy(santaGroup.children[0].position);
+    const dir = new THREE.Vector3(
+      (Math.random()-0.5)*2,
+      Math.random()*2,
+      (Math.random()-0.5)*2
+    ).normalize().multiplyScalar(0.5+Math.random()*0.5);
+    p.userData = {vel:dir, life:2};
+    particles.add(p);
+  }
+  scene.add(particles);
+  const flash = new THREE.PointLight(0xffd700,2,30);
+  flash.position.copy(santaGroup.children[0].position);
+  scene.add(flash);
+  // temporary update
+  const start = clock.getElapsedTime();
+  const update =()=> {
+    const delta = clock.getDelta();
+    particles.children.forEach(p=>{
+      p.position.addScaledVector(p.userData.vel, delta*5);
+      p.userData.life -= delta;
+      if(p.userData.life<=0) p.visible=false;
+    });
+    flash.intensity = Math.max(0, flash.intensity - delta*2);
+    if(clock.getElapsedTime()-start<2){
+      requestAnimationFrame(update);
+    }else{
+      scene.remove(particles,flash);
+    }
+  };
+  update();
+}
+
+// Interaction
+function onPointerDown(event){
+  const mouse = new THREE.Vector2(
+    (event.clientX / window.innerWidth) * 2 -1,
+    -(event.clientY / window.innerHeight) *2 +1
+  );
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(mouse, camera);
+  const intersects = ray.intersectObjects(santaGroup.children, true);
+  if(intersects.length){
+    const obj = intersects[0].object;
+    // climb up hierarchy to santa root
+    let santa = obj;
+    while(santa.parent && santa.parent !== santaGroup) santa = santa.parent;
+    // simple jump animation
+    const up = {y:santa.position.y};
+    new TWEEN.Tween(up).to({y:up.y+3},500)
+      .easing(TWEEN.Easing.Cubic.Out)
+      .onUpdate(()=>santa.position.y=up.y)
+      .yoyo(true).repeat(1).start();
+    triggerFireworks();
+  }
+}
+
+// Resize
+function onWindowResize(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// Animation loop
+function animate(){
+  requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(),0.05);
+  // snow
+  const pos = snowParticles.geometry.attributes.position.array;
+  const vel = snowParticles.userData.vel;
+  for(let i=0;i<pos.length/3;i++){
+    pos[i*3+1] -= vel[i]*delta*10;
+    if(pos[i*3+1] < 0){
+      pos[i*3+1] = 50;
+      pos[i*3] = (Math.random()-0.5)*200;
+      pos[i*3+2] = (Math.random()-0.5)*200;
+    }
+  }
+  snowParticles.geometry.attributes.position.needsUpdate = true;
+  // sleigh path
+  const sleigh = santaGroup.children.find(c=>c.userData && c.userData.pathTime!==undefined);
+  if(sleigh){
+    sleigh.userData.pathTime += delta*0.2;
+    const t = sleigh.userData.pathTime % 1;
+    const radius = 25;
+    sleigh.position.set(
+      Math.cos(t*Math.PI*2)*radius,
+      5+Math.sin(t*Math.PI*2)*2,
+      Math.sin(t*Math.PI*2)*radius
+    );
+  }
+  // Update mixers (if any)
+  mixers.forEach(m=>m.update(delta));
+  // Render
+  composer.render();
+}
+
+// Tiny tween lib (minimal)
+class TWEEN{
+  static tweens=[];
+  static Easing={Cubic:{Out:(k)=>1-Math.pow(1-k,3)}};
+  static Tween(obj){
+    const t={obj,props:{},duration:1000,delay:0,startTime:0,repeat:0,yoyo:false,
+      easing:k=>k,
+      onUpdate:null,
+      onComplete:null,
+      start(){
+        this.startTime = performance.now()+this.delay;
+        TWEEN.tweens.push(this);
+        return this;
+      },
+      to(props,dur){
+        this.props=props;
+        this.duration=dur;
+        return this;
+      },
+      yoyo(v){this.yoyo=v;return this;},
+      repeat(v){this.repeat=v;return this;},
+      easing(f){this.easing=f;return this;},
+      onUpdate(cb){this.onUpdate=cb;return this;}
+    };
+    return t;
+  }
+  static update(){
+    const now=performance.now();
+    TWEEN.tweens = TWEEN.tweens.filter(t=>{
+      if(now<t.startTime) return true;
+      const elapsed=now-t.startTime;
+      const progress=Math.min(elapsed/t.duration,1);
+      const eased=t.easing(progress);
+      for(const p in t.props){
+        const start=t.obj[p];
+        const end=t.props[p];
+        t.obj[p]= start+(end-start)*eased;
+      }
+      if(t.onUpdate) t.onUpdate();
+      if(progress===1){
+        if(t.repeat>0){
+          t.repeat--;
+          t.startTime=now;
+          return true;
+        }
+        if(t.yoyo){
+          const tmp=t.obj;
+          t.obj=t.props;
+          t.props=tmp;
+          t.startTime=now;
+          return true;
+        }
+        if(t.onComplete) t.onComplete();
+        return false;
+      }
+      return true;
+    });
+  }
+}
+function tick(){TWEEN.update();requestAnimationFrame(tick);}
+tick();
+</script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+</body>
+</html>
