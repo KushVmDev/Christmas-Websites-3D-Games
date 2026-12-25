@@ -56,13 +56,13 @@ Depending on the project, you may find technologies such as:
 Clone this repository:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+git clone https://github.com/KushVmDev/Christmas-Websites-3D-Games.git
 ```
 
 Navigate into the repository:
 
 ```bash
-cd YOUR-REPOSITORY
+cd Christmas-Websites-3D-Games
 ```
 
 Explore the individual project folders and follow their respective instructions to run them.
